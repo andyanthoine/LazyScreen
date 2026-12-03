@@ -16,7 +16,7 @@
     <SelfContained>false</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <DebugType>embedded</DebugType>
-    <Version>1.3.1</Version>
+    <Version>1.3.2</Version>
   </PropertyGroup>
 
   <!-- La vraie cle des codes donateur (SupporterSecret.cs) n'est pas publiee : sans elle, on compile avec la cle factice. -->

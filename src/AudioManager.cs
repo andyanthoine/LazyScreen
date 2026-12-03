@@ -55,6 +55,18 @@ public static class AudioManager
         return list;
     }
 
+    /// <summary>
+    /// Sortie d'un profil, telle qu'elle existe maintenant. Windows (pilote NVIDIA, HDMI...) recree parfois la sortie
+    /// d'une TV avec un nouvel identifiant : si l'ancien n'existe plus, on la retrouve par son nom. null = pas (encore) la.
+    /// </summary>
+    public static string Resolve(string id, string name, List<AudioDevice> outputs = null)
+    {
+        if (id == null && name == null) return null;
+        outputs ??= GetOutputs();
+        if (id != null && outputs.Any(a => a.Id == id)) return id;
+        return name == null ? null : outputs.FirstOrDefault(a => a.Name == name)?.Id;
+    }
+
     /// <summary>Sortie par defaut actuelle de Windows (role multimedia), ou null.</summary>
     public static string GetDefaultId()
     {

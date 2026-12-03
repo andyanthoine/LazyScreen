@@ -2,6 +2,11 @@
 
 Every LazyScreen update, newest first. Download the latest version from the [releases page](../../releases/latest).
 
+## 1.3.2 — December 2026
+
+### Fixed
+- 🔊 **A profile's sound output is found again when Windows renames it internally.** Windows or the graphics driver sometimes recreates a sound output (for example a TV's HDMI sound) with a new internal id, and the profile then no longer switched the sound. LazyScreen now finds the output by its name, switches to it, and updates the profile by itself.
+
 ## 1.3.1 — December 2026
 
 ### New

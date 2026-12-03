@@ -63,19 +63,20 @@ internal static class Program
             try
             {
                 DisplayManager.ApplyLayout(prof.Monitors, prof.Primary, prof.Layout);
-                if (prof.AudioId != null) AudioManager.SetDefault(prof.AudioId);
+                { var a0 = AudioManager.Resolve(prof.AudioId, prof.AudioName); if (a0 != null) AudioManager.SetDefault(a0); }
                 if (prof.Power != null) PowerManager.Apply(prof.Power);
                 // un ecran qui sort de veille peut faire remettre a Windows son ancienne disposition : on verifie ~12 s
                 for (int s = 0, fixes = 0, audioFixes = 0; s < 12; s++)
                 {
                     Thread.Sleep(1000);
                     // la sortie son HDMI de la TV peut n'apparaitre qu'apres le rallumage de l'ecran
-                    if (prof.AudioId != null && audioFixes < 3)
+                    if ((prof.AudioId != null || prof.AudioName != null) && audioFixes < 3)
                     {
                         try
                         {
-                            if (AudioManager.GetDefaultId() != prof.AudioId && AudioManager.GetOutputs().Any(a => a.Id == prof.AudioId))
-                            { audioFixes++; Settings.LogLine($"Raccourci {prof.Name} : sortie son remise ({audioFixes})."); AudioManager.SetDefault(prof.AudioId); }
+                            var want = AudioManager.Resolve(prof.AudioId, prof.AudioName); // retrouvee par son nom si son identifiant a change
+                            if (want != null && AudioManager.GetDefaultId() != want)
+                            { audioFixes++; Settings.LogLine($"Raccourci {prof.Name} : sortie son remise ({audioFixes})."); AudioManager.SetDefault(want); }
                         }
                         catch { }
                     }

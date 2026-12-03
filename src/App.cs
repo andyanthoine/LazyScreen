@@ -199,8 +199,8 @@ public class App : ApplicationContext
             displayGen++;
             var prim = prof?.Primary ?? mons.FirstOrDefault(m => m.Primary)?.Key;
             DisplayManager.ApplyLayout(all, prim, prof?.Layout);
-            if (prof?.AudioId != null) { try { AudioManager.SetDefault(prof.AudioId); } catch { } }
-            WatchLayout(new LayoutTarget(all, prim, prof?.Layout, prof?.AudioId));
+            SetProfileAudio(prof);
+            WatchLayout(new LayoutTarget(all, prim, prof?.Layout, prof?.AudioId, prof?.AudioName));
             System.Media.SystemSounds.Exclamation.Play();
         }
         catch (Exception ex) { DarkDialog.Error(Native.CursorPos(), ex, L.T("Rescue gesture: ", "Geste de secours : ")); }
@@ -247,7 +247,26 @@ public class App : ApplicationContext
     // ------------------------------------------------------------------ surveillance apres changement
 
     /// <summary>Disposition voulue : ecrans allumes, ecran principal, et (optionnel) disposition exacte d'un profil.</summary>
-    public record LayoutTarget(List<string> Active, string Primary, Dictionary<string, int[]> Layout, string AudioId = null);
+    public record LayoutTarget(List<string> Active, string Primary, Dictionary<string, int[]> Layout, string AudioId = null, string AudioName = null);
+
+    /// <summary>Met la sortie son du profil (retrouvee par son nom si Windows lui a donne un nouvel identifiant).</summary>
+    void SetProfileAudio(Profile p)
+    {
+        if (p == null || (p.AudioId == null && p.AudioName == null)) return;
+        try
+        {
+            var id = AudioManager.Resolve(p.AudioId, p.AudioName);
+            if (id == null) return; // la sortie HDMI n'est pas encore la : la surveillance la mettra des qu'elle apparait
+            if (id != p.AudioId)
+            {
+                Settings.LogLine($"Profil {p.Name} : sortie son retrouvee par son nom ({p.AudioName}), identifiant mis a jour.");
+                p.AudioId = id;
+                Settings.Save();
+            }
+            AudioManager.SetDefault(id);
+        }
+        catch { }
+    }
 
     int displayGen;
 
@@ -266,15 +285,16 @@ public class App : ApplicationContext
             if (gen != displayGen || ++ticks > 12) { timer.Stop(); timer.Dispose(); return; }
             // Son du profil : une sortie HDMI (TV) n'apparait ou ne se reinitialise qu'une fois l'ecran rallume,
             // et Windows retombe alors sur une autre sortie. On remet celle du profil des qu'elle est disponible.
-            if (target.AudioId != null && audioFixes < 3)
+            if ((target.AudioId != null || target.AudioName != null) && audioFixes < 3)
             {
                 try
                 {
-                    if (AudioManager.GetDefaultId() != target.AudioId && AudioManager.GetOutputs().Any(a => a.Id == target.AudioId))
+                    var want = AudioManager.Resolve(target.AudioId, target.AudioName);
+                    if (want != null && AudioManager.GetDefaultId() != want)
                     {
                         audioFixes++;
                         Settings.LogLine($"Sortie son changee par Windows apres {ticks} s, remise de celle du profil ({audioFixes}).");
-                        AudioManager.SetDefault(target.AudioId);
+                        AudioManager.SetDefault(want);
                     }
                 }
                 catch { }
@@ -353,18 +373,18 @@ public class App : ApplicationContext
         Action change = () =>
         {
             DisplayManager.ApplyLayout(p.Monitors, p.Primary, p.Layout);
-            if (p.AudioId != null) { try { AudioManager.SetDefault(p.AudioId); } catch { } }
+            SetProfileAudio(p);
             if (p.Power != null) { try { PowerManager.Apply(p.Power); } catch { } }
         };
 
         if (!confirm)
         {
             // lance depuis un raccourci : pas de fenetre
-            try { change(); displayGen++; WatchLayout(new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId)); }
+            try { change(); displayGen++; WatchLayout(new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId, p.AudioName)); }
             catch (Exception ex) { DarkDialog.Error(Native.CursorPos(), ex); }
             return;
         }
-        DisplayChange(change, disables, Native.CursorPos(), new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId));
+        DisplayChange(change, disables, Native.CursorPos(), new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId, p.AudioName));
     }
 
     /// <summary>Nom courant d'une definition connue (720p, 1080p, 2K, 4K...), sinon null.</summary>
@@ -991,7 +1011,7 @@ public class App : ApplicationContext
                     var all = mons.Select(m => m.Key).ToList();
                     var prof = Settings.Profiles.FirstOrDefault(pr => pr.Monitors.Count == all.Count && all.All(pr.Monitors.Contains));
                     var prim = prof?.Primary ?? primary;
-                    RunRemote(() => DisplayManager.ApplyLayout(all, prim, prof?.Layout), new LayoutTarget(all, prim, prof?.Layout, prof?.AudioId));
+                    RunRemote(() => DisplayManager.ApplyLayout(all, prim, prof?.Layout), new LayoutTarget(all, prim, prof?.Layout, prof?.AudioId, prof?.AudioName));
                     break;
                 }
                 case "profile":
@@ -1004,9 +1024,9 @@ public class App : ApplicationContext
                     RunRemote(() =>
                     {
                         DisplayManager.ApplyLayout(p.Monitors, p.Primary, p.Layout);
-                        if (p.AudioId != null) { try { AudioManager.SetDefault(p.AudioId); } catch { } }
+                        SetProfileAudio(p);
                         if (p.Power != null) { try { PowerManager.Apply(p.Power); } catch { } }
-                    }, new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId));
+                    }, new LayoutTarget(p.Monitors, p.Primary, p.Layout, p.AudioId, p.AudioName));
                     if (snapP != null) StartRemotePending(snapP);
                     break;
                 }
