@@ -15,6 +15,9 @@ public class App : ApplicationContext
     PopupForm popup;
     DateTime cornerSince = DateTime.MaxValue;
     bool cornerArmed = true;
+    Point lastCursor = new(int.MinValue, int.MinValue);
+    bool lastInCorner;
+    readonly System.Windows.Forms.Timer trimTimer;
 
     public App(bool showPopup)
     {
@@ -37,6 +40,11 @@ public class App : ApplicationContext
         cornerTimer = new System.Windows.Forms.Timer { Interval = 80 };
         cornerTimer.Tick += (_, _) => CheckHotCorner();
         cornerTimer.Start();
+
+        // une fois toutes les fenetres fermees, on rend a Windows la memoire qu'elles utilisaient
+        trimTimer = new System.Windows.Forms.Timer { Interval = 5000 };
+        trimTimer.Tick += (_, _) => TrimMemory();
+        trimTimer.Start();
 
         if (showPopup) invoker.BeginInvoke(() => ShowPopup(Native.CursorPos()));
 
@@ -110,7 +118,7 @@ public class App : ApplicationContext
         {
             ClosePopup();
             popup = new PopupForm(this, at);
-            popup.FormClosed += (s, _) => { if (popup == s) popup = null; };
+            popup.FormClosed += (s, _) => { if (popup == s) popup = null; TrimSoon(); };
             popup.Show();
         }
         catch (Exception ex)
@@ -145,6 +153,28 @@ public class App : ApplicationContext
         }
     }
 
+    // ------------------------------------------------------------------ memoire
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
+
+    /// <summary>Demande un nettoyage memoire dans 5 s (fait seulement quand aucune fenetre n'est ouverte).</summary>
+    void TrimSoon() { trimTimer.Stop(); trimTimer.Start(); }
+
+    void TrimMemory()
+    {
+        if (Application.OpenForms.Count > 0 || KeepPopupOpen) return; // on reessaiera au prochain tic
+        trimTimer.Stop();
+        try
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, -1, -1);
+        }
+        catch { }
+    }
+
     // ------------------------------------------------------------------ coin actif (haut-gauche de chaque ecran)
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -157,13 +187,21 @@ public class App : ApplicationContext
     /// </summary>
     void CheckHotCorner()
     {
-        if (!Settings.HotCorner && !Settings.EmergencyGesture) return;
+        // coin actif et geste de secours desactives : on verifie juste une fois par seconde s'ils sont reactives
+        bool off = !Settings.HotCorner && !Settings.EmergencyGesture;
+        int wanted = off ? 1000 : 80;
+        if (cornerTimer.Interval != wanted) cornerTimer.Interval = wanted;
+        if (off) return;
         if (KeepPopupOpen) return; // une action est en cours
         var p = Native.CursorPos();
+        // souris immobile hors du coin : rien a recalculer
+        if (p == lastCursor && !lastInCorner) return;
+        lastCursor = p;
         var mi = Native.MonitorInfoAt(p);
         var r = mi.rcMonitor;
         int zone = (int)(10 * Theme.ScaleAt(p));
         bool inCorner = p.X <= r.Left + zone && p.Y <= r.Top + 1;
+        lastInCorner = inCorner;
         bool buttonDown = (GetAsyncKeyState(0x01) & 0x8000) != 0;
 
         if (!inCorner) { cornerArmed = true; emergencyDone = false; cornerSince = DateTime.MaxValue; return; }
@@ -1169,6 +1207,7 @@ public class App : ApplicationContext
         tray.Visible = false;
         tray.Dispose();
         cornerTimer.Stop();
+        trimTimer.Stop();
         base.ExitThreadCore();
     }
 }

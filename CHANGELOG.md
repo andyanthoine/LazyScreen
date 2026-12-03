@@ -2,6 +2,11 @@
 
 Every LazyScreen update, newest first. Download the latest version from the [releases page](../../releases/latest).
 
+## 1.3.3 — December 2026
+
+### Improved
+- 🪶 **Even lighter in the background.** LazyScreen gives its memory back to Windows a few seconds after you close its window (about 12 MB instead of about 60 MB in Task Manager), and the hot corner no longer does any work while the mouse isn't moving, or at all when the hot corner and the rescue gesture are both turned off.
+
 ## 1.3.2 — December 2026
 
 ### Fixed
