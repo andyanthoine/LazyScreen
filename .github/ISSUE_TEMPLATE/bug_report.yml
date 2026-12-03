@@ -1,0 +1,53 @@
+name: 🐞 Bug report
+description: Something doesn't work as expected
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this! The more details, the faster I can fix it.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you click, what did you expect, and what happened instead?
+      placeholder: "I clicked 'Turn on' on my TV, but nothing happened..."
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your screens
+      description: How many screens, which ones (monitor / TV), how they're connected (HDMI, DisplayPort, USB-C dock...), and your graphics card if you know it.
+      placeholder: "2 monitors (DisplayPort) + LG TV (HDMI), NVIDIA RTX 3070"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LazyScreen version
+      description: Shown in ⚙ Settings → About LazyScreen…
+      placeholder: "1.0.2"
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options:
+        - Windows 11
+        - Windows 10
+        - Other / not sure
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Diagnostic info (optional)
+      description: |
+        In LazyScreen, click **⚙ Settings → Copy diagnostic info** (or **Copy diagnostic** in the error window), then paste it here. It contains your screens, settings and the end of the log, but no phone key, email or donor code. Have a quick look before posting.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots are super helpful (you can paste them here).

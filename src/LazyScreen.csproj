@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>LazyScreen</AssemblyName>
+    <RootNamespace>LazyScreen</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Un seul .exe, qui utilise le runtime .NET 8 deja installe -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <DebugType>embedded</DebugType>
+    <Version>1.3.0</Version>
+  </PropertyGroup>
+
+  <!-- La vraie cle des codes donateur (SupporterSecret.cs) n'est pas publiee : sans elle, on compile avec la cle factice. -->
+  <ItemGroup>
+    <Compile Remove="SupporterSecret.Public.cs" Condition="Exists('SupporterSecret.cs')" />
+    <!-- copie publique du code (github\src) : ne pas la compiler une deuxieme fois -->
+    <Compile Remove="github\**" />
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <None Remove="github\**" />
+  </ItemGroup>
+
+</Project>

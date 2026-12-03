@@ -1,0 +1,11 @@
+# Les exe sont publies dans les "Releases" GitHub, pas dans le depot
+release-files/
+RELEASE-NOTES.md
+
+# Compilation
+src/bin/
+src/obj/
+src/publish/
+
+# Vraie cle des codes donateur : jamais publiee
+src/SupporterSecret.cs

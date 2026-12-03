@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 💬 Questions, help & chat
+    url: https://github.com/andyanthoine/LazyScreen/discussions
+    about: Not sure it's a bug? Just want to say hi or share your setup? Head to Discussions.
+  - name: ♥ Donation code not received
+    url: https://github.com/andyanthoine/LazyScreen#donating-removes-the-banner-
+    about: Read how donation codes work. Still no code? Open a blank issue with the first name and date of your donation. Issues are public, so never post your email or payment details.
