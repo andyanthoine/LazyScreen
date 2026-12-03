@@ -41,14 +41,14 @@ Windows display settings are buried several clicks deep, and they are a pain whe
 - 🔊 **Switch the sound output** (TV / speakers / headset) in one click.
 - ⚡ **Power options** — power plan, Windows power mode, and when screens turn off or the PC goes to sleep. Profiles can save them too, so *"Movie night"* never falls asleep mid-film.
 - 📐 **Change resolution and refresh rate** (720p, 1080p, 1440p, 4K…, 60 / 120 / 144 Hz…).
-- 📱 **Phone remote** — control everything from your phone's browser on the same Wi-Fi, no app to install. Secure pairing with a QR code, off by default ([details](#phone-remote-)).
+- 📱 **Phone remote** — control everything from your phone's browser on the same Wi-Fi, no app to install. Secure pairing with a QR code, off by default ([details](#phone-remote-)). If you want, it can also lock, sleep, restart or shut down the PC.
 - 🛟 **Safety first** — risky changes ask *"Keep these settings?"* and go back automatically if you can't see anything (15 seconds by default, adjustable or can be turned off, and optionally asked on the phone too).
 - 🔁 **Reliable profiles** — if screens waking up from standby make Windows put back its old layout, LazyScreen notices and fixes it by itself.
 - 🖱️ **Mouse only**:
   - **Hot corner:** push the mouse into the top-left corner of any screen to open LazyScreen, even over a full-screen movie (after 0.5 s by default, from 0.3 to 10 s).
   - **Rescue gesture:** keep the mouse in that corner for **3 seconds** (adjustable from 2 to 30 s) and every screen turns back on. Handy if your only active screen is a TV you just switched off.
 - ⚙️ **Simple Settings window** — checkboxes with a short explanation for each option.
-- 🔽 **Collapsible sections** — fold away what you don't use, LazyScreen remembers it.
+- 🔽 **Collapsible sections** — fold away what you don't use, LazyScreen remembers it, or hide a section completely in ⚙ Settings → *Sections shown*.
 - 🌙 Dark, modern interface · 🇬🇧 English / 🇫🇷 Français · Lives in the system tray.
 
 <p align="center">
@@ -100,6 +100,8 @@ Control LazyScreen from the couch with your phone, with no app to install: scree
 
 Want a safety net on the phone too? Tick **Ask "Keep these settings?" on the phone too** in ⚙ Settings: after a risky change from the phone, it shows *Keep / Go back* with a countdown.
 
+Want to lock, sleep, restart or shut down the PC from the couch? Tick **Lock, sleep, restart or shut down the PC from the phone** in ⚙ Settings: a **PC** section appears on the phone. Every action except Lock needs a second tap, then waits 10 seconds with a **Cancel** button on the phone and on the PC. Once the PC is asleep or off, the phone can't wake it up.
+
 **How is it secured?**
 - It is **off by default**, and only answers devices on your local network (never the internet).
 - Pairing needs **both** the QR code shown on your screen **and** your OK on the PC.
@@ -118,7 +120,7 @@ If the TV is unplugged, or cuts its HDMI signal when turned off: yes, Windows sw
 
 **Does it send any data?** No. LazyScreen works fully offline: nothing is sent over the internet. The optional phone remote only talks to your phone on your local network. Settings are stored in `%APPDATA%\LazyScreen`.
 
-**Something went wrong, is there a log?** Yes: `log.txt` in `%APPDATA%\LazyScreen`. It records errors and crashes, stays on your PC and never grows past about 512 KB. The easiest way to share it: **⚙ Settings → Copy diagnostic info**, then paste it in a [bug report](../../issues/new?template=bug_report.yml). It includes your screens, settings and the end of the log, but no phone key, email or donor code.
+**Something went wrong, is there a log?** Yes: `log.txt` in `%APPDATA%\LazyScreen`. It records errors and crashes, stays on your PC and never grows past about 512 KB. Open it with **⚙ Settings → Show log**. The easiest way to share it: **⚙ Settings → Copy diagnostic info**, then paste it in a [bug report](../../issues/new?template=bug_report.yml). It includes your screens, settings and the end of the log, but no phone key, email or donor code.
 
 **How do I uninstall it?** Untick *Start with Windows*, quit it from the tray menu, then delete the `.exe` and the `%APPDATA%\LazyScreen` folder.
 
@@ -184,8 +186,8 @@ LazyScreen shows a small "Support LazyScreen" banner at the bottom of its window
 - **déplacer une fenêtre** d'un écran à l'autre avec des aperçus en direct, même VLC en plein écran ;
 - changer la **sortie son**, la **définition** et la **fréquence** ;
 - régler l'**énergie** (mode de gestion de l'alimentation, extinction des écrans, mise en veille), et l'enregistrer dans un profil ;
-- **replier les sections** inutiles d'un clic sur leur titre ;
-- **piloter depuis votre téléphone** (même Wi-Fi, sans appli à installer) : **⚙ → Télécommande téléphone…**, scannez le QR code puis cliquez sur « Autoriser » sur le PC. Désactivé par défaut, appairage sécurisé ;
+- **replier les sections** inutiles d'un clic sur leur titre, ou les masquer dans **⚙ → Sections affichées** ;
+- **piloter depuis votre téléphone** (même Wi-Fi, sans appli à installer) : **⚙ → Télécommande téléphone…**, scannez le QR code puis cliquez sur « Autoriser » sur le PC. Désactivé par défaut, appairage sécurisé. En option, le téléphone peut aussi verrouiller, mettre en veille, redémarrer ou éteindre le PC ;
 - ouvrir l'appli avec le **coin actif** (souris en haut à gauche), et tout rallumer avec le **geste de secours** (3 secondes dans ce coin) : les deux délais se règlent dans **⚙** ;
 - tout régler dans une **fenêtre de réglages** simple, avec des cases à cocher (dont « Garder cette configuration ? », aussi possible sur le téléphone).
 

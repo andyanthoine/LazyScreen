@@ -110,6 +110,10 @@ body.busy main{opacity:.6;pointer-events:none}
 .keep{position:sticky;top:8px;z-index:5;background:#2b3550;border:1px solid var(--accent);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .keep h3{margin:0 0 4px;font-size:17px}.keep p{margin:0 0 10px;color:var(--dim);font-size:14px}
 .keep .bar{height:4px;background:var(--accent);border-radius:2px;margin:-4px 0 12px;transition:width 1s linear}
+.pcwait{position:sticky;top:8px;z-index:6;background:var(--dtint);border:1px solid var(--danger);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.pcwait h3{margin:0 0 10px;font-size:17px}
+button.armed{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600;line-height:1.2}
+button.armed .hint{display:block;font-size:12px;font-weight:400;opacity:.9;margin-top:2px}
 .link{background:none;border:none;color:var(--dim);text-decoration:underline;font-size:13px;min-height:auto;padding:6px}
 </style>
 </head>
@@ -156,19 +160,20 @@ const T={
   waitTitle:"Confirm on your PC",waitText:"Click \"Allow\" in the window that just opened on your PC.",
   refusedTitle:"Connection refused",refusedText:"The PC refused this phone, or the QR code expired. Show a new QR code on the PC and scan it again.",
   lostTitle:"PC unreachable",lostText:"Check that the PC is on, that LazyScreen is running and that this phone is on the same Wi-Fi.",
-  retry:"Try again",keepQ:"Keep these settings?",keepT:"If you do nothing, the previous settings come back in {0} s.",keep:"Keep",revert:"Go back",forget:"Forget this PC",forgetQ:"Disconnect this phone from the PC? You will need to scan a new QR code.",noProfiles:"No profiles yet."},
+  retry:"Try again",keepQ:"Keep these settings?",keepT:"If you do nothing, the previous settings come back in {0} s.",keep:"Keep",revert:"Go back",forget:"Forget this PC",forgetQ:"Disconnect this phone from the PC? You will need to scan a new QR code.",noProfiles:"No profiles yet.",pc:"PC",again:"Tap again to confirm",cancel:"Cancel"},
  fr:{screens:"ÉCRANS",profiles:"PROFILS",sound:"SORTIE SON",power:"ÉNERGIE",main:"Principal",off:"Couper",on:"Allumer",isOff:"Éteint",
   allOn:"Rallumer tous les écrans",plan:"Mode de gestion",mode:"Mode d'alimentation",screenOff:"Éteindre les écrans après",sleep:"Mettre en veille après",
   pairTitle:"Non connecté",pairText:"Sur le PC, ouvrez LazyScreen → ⚙ Réglages → Télécommande téléphone, puis scannez le QR code avec ce téléphone.",
   waitTitle:"Confirmez sur le PC",waitText:"Cliquez sur « Autoriser » dans la fenêtre qui vient de s'ouvrir sur le PC.",
   refusedTitle:"Connexion refusée",refusedText:"Le PC a refusé ce téléphone, ou le QR code a expiré. Affichez un nouveau QR code sur le PC et scannez-le.",
   lostTitle:"PC injoignable",lostText:"Vérifiez que le PC est allumé, que LazyScreen tourne et que ce téléphone est sur le même Wi-Fi.",
-  retry:"Réessayer",keepQ:"Garder cette configuration ?",keepT:"Sans réponse, l'ancienne configuration revient dans {0} s.",keep:"Garder",revert:"Annuler",forget:"Oublier ce PC",forgetQ:"Déconnecter ce téléphone du PC ? Il faudra scanner un nouveau QR code.",noProfiles:"Aucun profil."}};
+  retry:"Réessayer",keepQ:"Garder cette configuration ?",keepT:"Sans réponse, l'ancienne configuration revient dans {0} s.",keep:"Garder",revert:"Annuler",forget:"Oublier ce PC",forgetQ:"Déconnecter ce téléphone du PC ? Il faudra scanner un nouveau QR code.",noProfiles:"Aucun profil.",pc:"PC",again:"Appuyez encore pour confirmer",cancel:"Annuler"}};
 let lang=(localStorage.getItem("sp_lang")||navigator.language||"en").toLowerCase().startsWith("fr")?"fr":"en";
 const t=k=>T[lang][k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------------------------------------------------------------- connexion signee
+let armed=null;
 let dev=localStorage.getItem("sp_id"),key=localStorage.getItem("sp_key"),offset=0,state=null,busy=false;
 async function api(path,obj){
  const body=JSON.stringify(obj||{}),ts=String(Date.now()+offset),nonce=hex(crypto.getRandomValues(new Uint8Array(16)));
@@ -238,27 +243,39 @@ function show(s){
    if(left<=0){clearInterval(show.cd);setTimeout(refresh,800)}},1000);
   requestAnimationFrame(()=>{const b=document.getElementById("keepBar");if(b)b.style.width=Math.max(0,(left-1)/total*100)+"%"});
  }
- h+=sec("screens",t("screens"),s.monitors.map(m=>`
+ const pp=s.pcPower&&s.pcPower.pending;clearInterval(show.pcd);
+ if(pp){let left=pp.seconds;
+  h+=`<div class="pcwait"><h3 id="pcT">${esc(pp.text.replace("{0}",left))}</h3><button class="accent big" data-a="pcCancel">↶ ${esc(t("cancel"))}</button></div>`;
+  show.pcd=setInterval(()=>{left--;const e=document.getElementById("pcT");if(e)e.textContent=pp.text.replace("{0}",Math.max(0,left));
+   if(left<=0){clearInterval(show.pcd);setTimeout(refresh,1500)}},1000)}
+ const hid=s.hidden||[];
+ if(!hid.includes("screens"))h+=sec("screens",t("screens"),s.monitors.map(m=>`
   <div class="card ${m.active?"":"offc"}" style="${m.primary?"border-color:#46629a":""}">
    <div class="info"><div class="name"><span class="num">${m.number}</span>${esc(m.name)}</div><div class="sub">${esc(m.active?m.mode:t("isOff"))}</div></div>
    ${m.active?`<button class="${m.primary?"on":""}" ${m.primary?"disabled":""} data-a="primary" data-key="${esc(m.key)}">★ ${esc(t("main"))}</button>`:""}
    <button class="${m.active?"danger":"accent"}" ${m.active&&active<=1?"disabled":""} data-a="toggle" data-key="${esc(m.key)}">${esc(m.active?t("off"):t("on"))}</button>
   </div>`).join("")+(active<s.monitors.length?`<button class="accent big mt" data-a="allOn">${esc(t("allOn"))}</button>`:""));
- h+=sec("profiles",t("profiles"),s.profiles.length?`<div class="grid">${s.profiles.map(p=>`<button class="${p.current?"on":""}" data-a="profile" data-i="${p.i}">▶ ${esc(p.name)}</button>`).join("")}</div>`:`<div class="sub">${esc(t("noProfiles"))}</div>`);
- if(s.audio&&s.audio.length)h+=sec("sound",t("sound"),`<div class="list">${s.audio.map(a=>`<button class="${a.on?"on":""}" ${a.on?"disabled":""} data-a="audio" data-id="${esc(a.id)}">${a.on?"🔊 ":""}${esc(a.name)}</button>`).join("")}</div>`);
- if(s.power){const p=s.power;
+ if(!hid.includes("profiles"))h+=sec("profiles",t("profiles"),s.profiles.length?`<div class="grid">${s.profiles.map(p=>`<button class="${p.current?"on":""}" data-a="profile" data-i="${p.i}">▶ ${esc(p.name)}</button>`).join("")}</div>`:`<div class="sub">${esc(t("noProfiles"))}</div>`);
+ if(s.audio&&s.audio.length&&!hid.includes("sound"))h+=sec("sound",t("sound"),`<div class="list">${s.audio.map(a=>`<button class="${a.on?"on":""}" ${a.on?"disabled":""} data-a="audio" data-id="${esc(a.id)}">${a.on?"🔊 ":""}${esc(a.name)}</button>`).join("")}</div>`);
+ if(s.power&&!hid.includes("power")){const p=s.power;
   let ph=`<div class="sub" style="margin:0 2px 6px">${esc(t("plan"))}</div><div class="grid3">${p.plans.map(x=>`<button class="${x.on?"on":""}" ${x.on?"disabled":""} data-a="plan" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`;
   if(p.modes)ph+=`<div class="sub" style="margin:12px 2px 6px">${esc(t("mode"))}</div><div class="grid3">${p.modes.map(x=>`<button class="${x.on?"on":""}" ${x.on?"disabled":""} data-a="mode" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`;
   const opts=v=>p.timeouts.map(o=>`<option value="${o.s}" ${o.s===v?"selected":""}>${esc(o.name)}</option>`).join("")+(p.timeouts.some(o=>o.s===v)?"":`<option selected>${v<0?"?":Math.round(v/60)+" min"}</option>`);
   ph+=`<div class="grid mt" style="margin-top:12px"><label class="sel">${esc(t("screenOff"))}<select data-a="screenOff">${opts(p.screenOff)}</select></label><label class="sel">${esc(t("sleep"))}<select data-a="sleep">${opts(p.sleep)}</select></label></div>`;
   h+=sec("power",t("power"),ph)}
+ if(s.pcPower){const ar=armed&&Date.now()<armed.until?armed.id:null;
+  h+=sec("pc",t("pc"),`<div class="grid">${s.pcPower.actions.map(x=>`<button class="${ar===x.id?"armed":""}" data-a="pc" data-id="${esc(x.id)}">${ar===x.id?`${esc(x.name)} ?<span class="hint">${esc(t("again"))}</span>`:esc(x.name)}</button>`).join("")}</div>`)}
  h+=`<div class="foot"><button class="link" id="forget">${esc(t("forget"))}</button></div>`;
  const v=document.getElementById("view");v.innerHTML=h;
  document.getElementById("forget").onclick=()=>forget(true);
  v.querySelectorAll("details").forEach(d=>d.addEventListener("toggle",()=>{const id=d.dataset.s,i=openSecs.indexOf(id);
   if(d.open&&i>=0)openSecs.splice(i,1);else if(!d.open&&i<0)openSecs.push(id);localStorage.setItem("sp_closed",JSON.stringify(openSecs))}));
  v.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const o={a:b.dataset.a};
-  if(b.dataset.key)o.key=b.dataset.key;if(b.dataset.id)o.id=b.dataset.id;if(b.dataset.i)o.i=+b.dataset.i;act(o)});
+  if(b.dataset.key)o.key=b.dataset.key;if(b.dataset.id)o.id=b.dataset.id;if(b.dataset.i)o.i=+b.dataset.i;
+  if(o.a==="pc"&&o.id!=="lock"&&!(armed&&armed.id===o.id&&Date.now()<armed.until)){ // second appui obligatoire
+   armed={id:o.id,until:Date.now()+3000};show(state);clearTimeout(show.arm);show.arm=setTimeout(()=>{armed=null;if(state)show(state)},3000);return}
+  if(o.a==="pc"){armed=null;clearTimeout(show.arm)}
+  act(o)});
  v.querySelectorAll("select[data-a]").forEach(s=>s.onchange=()=>act({a:s.dataset.a,s:+s.value}))}
 
 // ---------------------------------------------------------------- demarrage

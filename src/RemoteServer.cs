@@ -56,6 +56,7 @@ public sealed class RemoteServer
                 cts = new CancellationTokenSource();
                 _ = AcceptLoop(l, cts.Token);
                 LastError = null;
+                Settings.LogLine($"Telecommande en ecoute sur le port {port}.");
                 return true;
             }
             catch (SocketException ex) { LastError = ex.Message; }
@@ -65,6 +66,7 @@ public sealed class RemoteServer
 
     public void Stop()
     {
+        if (listener != null) Settings.LogLine("Telecommande arretee.");
         try { cts?.Cancel(); } catch { }
         try { listener?.Stop(); } catch { }
         listener = null;
@@ -77,7 +79,14 @@ public sealed class RemoteServer
         {
             TcpClient client;
             try { client = await l.AcceptTcpClientAsync(ct); }
-            catch { return; }
+            catch (Exception ex)
+            {
+                if (ct.IsCancellationRequested) return; // arret normal
+                // le reseau a change (veille, redemarrage, carte reseau...) : on le note, le gardien relance le serveur
+                Settings.LogLine("Telecommande : ecoute interrompue (" + ex.GetType().Name + ": " + ex.Message + ").");
+                if (ReferenceEquals(listener, l)) { try { l.Stop(); } catch { } listener = null; }
+                return;
+            }
             _ = Task.Run(() => Handle(client));
         }
     }

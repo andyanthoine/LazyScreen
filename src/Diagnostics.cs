@@ -44,7 +44,7 @@ public static class Diagnostics
         Try("settings", () =>
         {
             sb.AppendLine($"Language: {st.Language ?? "en"} | start with Windows: {Settings.StartWithWindows} | hot corner: {st.HotCorner} ({st.HotCornerDelayMs} ms) | rescue: {st.EmergencyGesture} ({st.RescueDelayMs} ms)");
-            sb.AppendLine($"Keep settings question: {(st.ConfirmSeconds > 0 ? st.ConfirmSeconds + " s" : "off")} | on phone: {st.RemoteConfirm} | phone remote: {(st.RemoteEnabled ? "on" : "off")}, {st.RemoteDevices?.Count ?? 0} phone(s) | supporter: {st.IsSupporter}");
+            sb.AppendLine($"Keep settings question: {(st.ConfirmSeconds > 0 ? st.ConfirmSeconds + " s" : "off")} | on phone: {st.RemoteConfirm} | PC power from phone: {st.RemotePcPower} | phone remote: {(st.RemoteEnabled ? "on" : "off")}, {st.RemoteDevices?.Count ?? 0} phone(s) | supporter: {st.IsSupporter}");
             foreach (var p in st.Profiles)
                 sb.AppendLine($"Profile \"{p.Name}\": {p.Monitors?.Count ?? 0} screen(s), layout {(p.Layout != null ? "saved" : "none")}, sound {(p.AudioId != null ? "yes" : "no")}, power {(p.Power != null ? "yes" : "no")}");
         });

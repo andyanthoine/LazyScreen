@@ -40,12 +40,47 @@ public class App : ApplicationContext
 
         if (showPopup) invoker.BeginInvoke(() => ShowPopup(Native.CursorPos()));
 
+        Settings.LogLine($"Demarrage LazyScreen {typeof(App).Assembly.GetName().Version?.ToString(3)} : reglages = {Settings.LoadNote}, "
+            + $"{Settings.Profiles.Count} profil(s), telecommande {(Settings.RemoteEnabled ? "activee" : "desactivee")}"
+            + (Settings.IsFallback ? " [REGLAGES PAR DEFAUT]" : "") + ".");
+
         if (Settings.RemoteEnabled)
         {
             Remote = new RemoteServer(this);
-            Remote.Start();
+            if (!Remote.Start()) Settings.LogLine("Telecommande : port impossible a ouvrir au demarrage (" + Remote.LastError + ").");
         }
+
+        // gardien : si la telecommande devait etre active mais ne l'est plus (reseau pas pret au demarrage,
+        // sortie de veille...), on la relance toutes les 15 s
+        remoteGuard = new System.Windows.Forms.Timer { Interval = 15000 };
+        remoteGuard.Tick += (_, _) =>
+        {
+            // demarre sans ses reglages (fichier inaccessible au lancement) : des qu'ils sont lisibles, on redemarre l'appli
+            if (Settings.IsFallback)
+            {
+                var real = Settings.LoadOnce(quiet: true);
+                if (!real.IsFallback)
+                {
+                    Settings.LogLine("Reglages de nouveau lisibles : redemarrage de LazyScreen pour les charger.");
+                    RestartRequested = true;
+                    remoteGuard.Stop();
+                    ExitThread();
+                }
+                return;
+            }
+            if (!Settings.RemoteEnabled) return;
+            Remote ??= new RemoteServer(this);
+            if (Remote.Running) return;
+            Settings.LogLine("Telecommande inactive alors qu'elle est activee : relance.");
+            if (!Remote.Start()) Settings.LogLine("Telecommande : relance impossible (" + Remote.LastError + ").");
+        };
+        remoteGuard.Start();
     }
+
+    readonly System.Windows.Forms.Timer remoteGuard;
+
+    /// <summary>Vrai si l'appli doit se relancer en quittant (reglages enfin lisibles).</summary>
+    public bool RestartRequested { get; private set; }
 
     static Icon LoadAppIcon()
     {
@@ -777,6 +812,13 @@ public class App : ApplicationContext
             ShowPopup(new Point(popup.Left + popup.Width / 2, popup.Top + popup.Height / 2));
     }
 
+    /// <summary>Redessine la fenetre principale si elle est ouverte (apres un changement de reglage).</summary>
+    public void RefreshPopup()
+    {
+        if (popup != null && !popup.IsDisposed && popup.Visible)
+            ShowPopup(new Point(popup.Left + popup.Width / 2, popup.Top + popup.Height / 2));
+    }
+
     public void ShowAboutPublic() => invoker.BeginInvoke(() => ShowAbout());
     public void ShowSupporterDialogPublic() => invoker.BeginInvoke(() => ShowSupporterDialog());
 
@@ -813,9 +855,12 @@ public class App : ApplicationContext
     {
         Settings.RemoteEnabled = on;
         Settings.Save();
+        Settings.LogLine(on ? "Telecommande activee." : "Telecommande desactivee.");
         if (!on) { Remote?.Stop(); return true; }
         Remote ??= new RemoteServer(this);
-        return Remote.Running || Remote.Start();
+        bool ok = Remote.Running || Remote.Start();
+        if (!ok) Settings.LogLine("Telecommande : port impossible a ouvrir (" + Remote.LastError + ").");
+        return ok;
     }
 
     Point PopupCenterOrCursor() => popup != null && !popup.IsDisposed && popup.Visible
@@ -891,7 +936,17 @@ public class App : ApplicationContext
             }),
             audio = audio.Select(a => new { id = a.Id, name = a.Name, on = a.IsDefault }),
             power,
+            hidden = Settings.HiddenSections,
             pending = remoteSnap == null ? null : new { seconds = Math.Max(0, (int)Math.Ceiling((remoteDeadline - DateTime.Now).TotalSeconds)) },
+            pcPower = !Settings.RemotePcPower ? null : new
+            {
+                actions = PcPower.Available().Select(k => new { id = k, name = PcPower.Name(k) }),
+                pending = pcKind == null ? null : new
+                {
+                    id = pcKind, text = PcPower.Countdown(pcKind),
+                    seconds = Math.Max(0, (int)Math.Ceiling((pcDeadline - DateTime.Now).TotalSeconds)),
+                },
+            },
         };
     }
 
@@ -968,11 +1023,55 @@ public class App : ApplicationContext
                     RunRemote(() => { if (type == "sleep") PowerManager.SetSleep(sec); else PowerManager.SetScreenOff(sec); });
                     break;
                 }
+                case "pc":
+                {
+                    if (!Settings.RemotePcPower)
+                        return L.T("Turn this on first in LazyScreen ⚙ Settings on the PC.", "Activez d'abord cette option dans LazyScreen ⚙ Réglages sur le PC.");
+                    var k = S("id");
+                    if (!PcPower.Available().Contains(k)) return "?";
+                    if (k == "lock") PcPower.Run(k); // sans risque : rien n'est perdu
+                    else StartPcPower(k);
+                    break;
+                }
+                case "pcCancel": CancelPcPower(); break;
                 default: return "?";
             }
             return null;
         }
         catch (Exception ex) { return ex.Message; }
+    }
+
+    // ---- veille / redemarrage / arret demandes par le telephone : compte a rebours annulable
+
+    DarkDialog pcDialog;
+    string pcKind;
+    DateTime pcDeadline;
+
+    void StartPcPower(string kind)
+    {
+        CancelPcPower();
+        pcKind = kind;
+        pcDeadline = DateTime.Now.AddSeconds(PcPower.Delay);
+        var d = DarkDialog.PcCountdown(PopupCenterOrCursor(), PcPower.Title(kind),
+            L.T("Requested from the phone.", "Demandé depuis le téléphone.") + " " + PcPower.Countdown(kind) + ".",
+            PcPower.Delay, result =>
+            {
+                var k = pcKind;
+                pcKind = null;
+                pcDialog = null;
+                if (result == "cancel" || k == null) return;
+                try { PcPower.Run(k); }
+                catch (Exception ex) { DarkDialog.Error(PopupCenterOrCursor(), ex, PcPower.Name(k)); }
+            });
+        pcDialog = d;
+    }
+
+    void CancelPcPower()
+    {
+        var d = pcDialog;
+        pcKind = null; // la fermeture ne lance plus rien
+        pcDialog = null;
+        if (d != null && !d.IsDisposed) d.CloseWith("cancel");
     }
 
     // ---- "Garder cette configuration ?" sur le telephone (option)

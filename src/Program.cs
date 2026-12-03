@@ -127,6 +127,7 @@ internal static class Program
             {
                 // capture d'ecran pour la page GitHub : en memoire seulement, rien n'est enregistre
                 app0.Settings.SupporterCode = null;
+                app0.Settings.HiddenSections = new(); // toutes les sections visibles sur les captures
                 string[] demo = { "All screens", "Desk", "Movie night" };
                 for (int i = 0; i < Math.Min(demo.Length, app0.Settings.Profiles.Count); i++) app0.Settings.Profiles[i].Name = demo[i];
             }
@@ -144,11 +145,16 @@ internal static class Program
             app0.Settings.CollapsedSections = new() { "profiles", "screens", "sound" };
             Snap(new PopupForm(app0, at), "popup-collapsed");
             app0.Settings.CollapsedSections = savedCollapsed;
+            var savedHidden = app0.Settings.HiddenSections; // en memoire seulement
+            app0.Settings.HiddenSections = new() { "sound", "windows" };
+            Snap(new PopupForm(app0, at), "popup-hidden");
+            app0.Settings.HiddenSections = savedHidden;
             Snap(new WindowPickerForm(app0, at), "picker");
             Snap(new SupporterForm(app0.Settings, at), "supporter");
             Snap(DarkDialog.CreateDonateInfo(at), "donate");
             if (app0.Settings.RemoteEnabled) { app0.Remote?.Start(); Snap(new RemoteForm(app0, at), "remote"); }
             Snap(new SettingsForm(app0, at), "settings");
+            Snap(DarkDialog.PcCountdown(at, PcPower.Title("restart"), L.T("Requested from the phone.", "Demandé depuis le téléphone.") + " " + PcPower.Countdown("restart") + ".", PcPower.Delay, _ => { }), "pc-countdown"); // le rendu ne lance rien
             var tv = DisplayManager.GetMonitors().FirstOrDefault(m => m.Active && m.IsTvLike);
             if (tv != null) Snap(new PopupForm(app0, new Point(tv.Bounds.X + 100, tv.Bounds.Y + 100)), "popup-tv");
             app0.ExitThread();
@@ -226,5 +232,14 @@ internal static class Program
         listener.Start();
 
         Application.Run(app);
+
+        if (app.RestartRequested)
+        {
+            // on libere l'instance unique avant de relancer, sinon la nouvelle se fermerait aussitot
+            try { mutex.ReleaseMutex(); } catch { }
+            mutex.Dispose();
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath, "--tray") { UseShellExecute = false }); }
+            catch (Exception ex) { Settings.LogError("relance", ex); }
+        }
     }
 }

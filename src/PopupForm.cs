@@ -122,11 +122,18 @@ public class PopupForm : DarkForm
         y += big.Height + P(18);
 
         // ---------- Profils
-        y = Section("profiles", L.T("PROFILES", "PROFILS"), app.Settings.Profiles.Count.ToString(), y, pad, inner, out bool hidden);
-        if (!hidden) y = ProfilesSection(y, pad, inner, gap);
+        var off = app.Settings.HiddenSections; // sections masquees dans les reglages
+        bool hidden;
+        if (!off.Contains("profiles"))
+        {
+            y = Section("profiles", L.T("PROFILES", "PROFILS"), app.Settings.Profiles.Count.ToString(), y, pad, inner, out hidden);
+            if (!hidden) y = ProfilesSection(y, pad, inner, gap);
+        }
 
         // ---------- Ecrans
         int activeCount = monitors.Count(m => m.Active);
+        if (!off.Contains("screens"))
+        {
         int screensHeaderY = y;
         y = Section("screens", L.T("SCREENS", "ÉCRANS"), L.T($"{activeCount} on of {monitors.Count}", $"{activeCount} allumé(s) sur {monitors.Count}"),
             y, pad, inner - P(110), out hidden);
@@ -143,9 +150,10 @@ public class PopupForm : DarkForm
             foreach (var m in monitors) y += MonitorCard(m, pad, y, inner, activeCount) + gap;
             y += P(10);
         }
+        }
 
         // ---------- Son
-        if (audio.Count > 0)
+        if (audio.Count > 0 && !off.Contains("sound"))
         {
             var cur = audio.FirstOrDefault(a => a.IsDefault);
             y = Section("sound", L.T("SOUND OUTPUT", "SORTIE SON"), cur != null ? Shorten(cur.Name) : null, y, pad, inner, out hidden);
@@ -168,14 +176,15 @@ public class PopupForm : DarkForm
         }
 
         // ---------- Energie
-        if (plans.Count > 0)
+        if (plans.Count > 0 && !off.Contains("power"))
         {
             y = Section("power", L.T("POWER", "ÉNERGIE"), plans.FirstOrDefault(p => p.Id == activePlan)?.Name, y, pad, inner, out hidden);
             if (!hidden) y = PowerSection(y, pad, inner, gap);
         }
 
         // ---------- Fenetres
-        y = Section("windows", L.T("WINDOWS", "FENÊTRES"), null, y, pad, inner, out hidden);
+        if (off.Contains("windows")) hidden = true;
+        else y = Section("windows", L.T("WINDOWS", "FENÊTRES"), null, y, pad, inner, out hidden);
         if (!hidden)
         {
             int half = (inner - gap) / 2;

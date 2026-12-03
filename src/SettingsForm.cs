@@ -96,6 +96,34 @@ public class SettingsForm : DarkForm
         Controls.Add(desk);
         y += P(42) + P(18);
 
+        // ---- sections affichees
+        y = Section(L.T("SECTIONS SHOWN", "SECTIONS AFFICHÉES"), y, pad);
+        var secs = new[] { ("profiles", L.T("Profiles", "Profils")), ("screens", L.T("Screens", "Écrans")), ("sound", L.T("Sound", "Son")),
+                           ("power", L.T("Power", "Énergie")), ("windows", L.T("Windows", "Fenêtres")) };
+        int sw = (inner - gap * (secs.Length - 1)) / secs.Length;
+        for (int i = 0; i < secs.Length; i++)
+        {
+            var (key, label) = secs[i];
+            bool shown = !st.HiddenSections.Contains(key);
+            var b = new DarkButton
+            {
+                S = S, Text = label, Selected = shown, Centered = true, TextSize = 12.5f,
+                Location = new Point(pad + i * (sw + gap), y), Size = new Size(sw, P(40)),
+            };
+            b.Click += (_, _) =>
+            {
+                if (shown) st.HiddenSections.Add(key); else st.HiddenSections.Remove(key);
+                st.Save();
+                app.RefreshPopup();
+                Rebuild();
+            };
+            Controls.Add(b);
+        }
+        y += P(40) + P(6);
+        AddLabel(L.T("Highlighted = shown. Click to show or hide a section, in this window and on the phone.", "En bleu = affichée. Cliquez pour afficher ou masquer une section, dans la fenêtre et sur le téléphone."),
+                 Theme.UiFont(12 * S), Theme.TextDim, pad + P(4), y, inner, P(20));
+        y += P(20) + P(18);
+
         // ---- securite
         y = Section(L.T("SAFETY", "SÉCURITÉ"), y, pad);
         y = Check(L.T("Ask \"Keep these settings?\" after risky changes", "Demander « Garder cette configuration ? » après un changement risqué"),
@@ -150,6 +178,10 @@ public class SettingsForm : DarkForm
                   L.T("After turning a screen off or applying a profile from the phone, it shows Keep / Go back with the same countdown.",
                       "Après avoir coupé un écran ou appliqué un profil depuis le téléphone, il affiche Garder / Annuler avec le même délai."),
                   st.RemoteConfirm, v => { st.RemoteConfirm = v; st.Save(); }, pad, y, inner);
+        y = Check(L.T("Lock, sleep, restart or shut down the PC from the phone", "Verrouiller, mettre en veille, redémarrer ou éteindre le PC depuis le téléphone"),
+                  L.T($"Adds a \"PC\" section on the phone. Each action needs a second tap, then waits {PcPower.Delay} s with a Cancel button on the PC and on the phone.",
+                      $"Ajoute une section « PC » sur le téléphone. Chaque action demande un second appui, puis attend {PcPower.Delay} s avec un bouton Annuler sur le PC et sur le téléphone."),
+                  st.RemotePcPower, v => { st.RemotePcPower = v; st.Save(); }, pad, y, inner);
         y += P(10);
 
         // ---- soutien et infos
@@ -185,11 +217,27 @@ public class SettingsForm : DarkForm
         var diag = new DarkButton
         {
             S = S, Text = L.T("Copy diagnostic info", "Copier les infos de diagnostic"),
-            SubText = L.T("to paste in a bug report: screens, settings, end of the log", "à coller dans un rapport de bug : écrans, réglages, fin du journal"), Glyph = "\uE8C8",
-            Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(inner, P(52)),
+            SubText = L.T("for a bug report", "pour un rapport de bug"), Glyph = "\uE8C8",
+            Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(half, P(52)),
         };
         diag.Click += (_, _) => DarkDialog.CopyDiagnostic(Native.CursorPos());
         Controls.Add(diag);
+        var log = new DarkButton
+        {
+            S = S, Text = L.T("Show log", "Voir le journal"), SubText = "log.txt", Glyph = "",
+            Kind = ButtonKind.Ghost, Location = new Point(pad + half + gap, y), Size = new Size(half, P(52)),
+        };
+        log.Click += (_, _) =>
+        {
+            try
+            {
+                string f = Path.Combine(Settings.DataFolder, "log.txt");
+                if (!File.Exists(f)) Settings.LogLine("Journal ouvert depuis les reglages.");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true });
+            }
+            catch (Exception ex) { DarkDialog.Error(Native.CursorPos(), ex); }
+        };
+        Controls.Add(log);
         y += P(52) + P(18);
 
         var quit = new DarkButton

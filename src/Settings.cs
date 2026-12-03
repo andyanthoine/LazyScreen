@@ -49,6 +49,7 @@ public class Settings
     public int ConfirmDelay => ConfirmSeconds > 0 ? ConfirmSeconds : (LastConfirmSeconds > 0 ? LastConfirmSeconds : 15);
     /// <summary>Demander aussi "Garder cette configuration ?" sur le telephone apres une action risquee.</summary>
     public bool RemoteConfirm { get; set; }
+    public bool RemotePcPower { get; set; } // verrouiller, veille, redemarrer, eteindre depuis le telephone (desactive par defaut)
 
     /// <summary>Telecommande depuis un telephone (desactivee par defaut).</summary>
     public bool RemoteEnabled { get; set; }
@@ -66,6 +67,8 @@ public class Settings
     public Dictionary<string, int[]> PopupPositions { get; set; } = new();
     /// <summary>Sections repliees dans la fenetre principale ("profiles", "screens", "sound", "power", "windows").</summary>
     public List<string> CollapsedSections { get; set; } = new();
+    /// <summary>Sections masquees, dans la fenetre et sur le telephone ("profiles", "screens", "sound", "power", "windows").</summary>
+    public List<string> HiddenSections { get; set; } = new();
 
     static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LazyScreen");
     static readonly string FilePath = Path.Combine(Dir, "settings.json");
@@ -80,6 +83,21 @@ public class Settings
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool ReadOnlyBecauseLoadFailed { get; private set; }
+
+    /// <summary>Vrai si ces reglages ne viennent pas du fichier (reglages par defaut faute de mieux).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsFallback { get; private set; }
+
+    /// <summary>D'ou viennent ces reglages (pour le journal).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string LoadNote { get; private set; }
+
+    /// <summary>Le dossier contient deja des reglages (fichier principal ou sauvegarde) ?</summary>
+    static bool HasSavedSettings()
+    {
+        try { return File.Exists(FilePath) || File.Exists(BackupPath) || (Directory.Exists(Dir) && Directory.GetFiles(Dir, "settings*.json").Length > 0); }
+        catch { return true; } // dans le doute : on suppose que oui, pour ne rien ecraser
+    }
 
     /// <summary>
     /// L'appli s'appelait "ChangeScreen" : on recupere ses reglages (profils, positions, don...)
@@ -168,11 +186,32 @@ public class Settings
 
     public static Settings Load()
     {
+        var s = LoadOnce();
+        // Au demarrage de Windows, le dossier peut etre inaccessible quelques instants (antivirus, synchro...) :
+        // si des reglages existent, on insiste jusqu'a ~20 s plutot que de partir sur des reglages vides.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (s.IsFallback && HasSavedSettings() && waited.Elapsed.TotalSeconds < 20)
+        {
+            Thread.Sleep(500);
+            s = LoadOnce(quiet: true); // une seule ligne dans le journal, pas une par essai
+        }
+        if (s.IsFallback && HasSavedSettings())
+        {
+            s.ReadOnlyBecauseLoadFailed = true; // jamais ecraser des reglages existants avec des valeurs par defaut
+            Log("Reglages illisibles malgre plusieurs essais (" + s.LoadNote + ") : reglages par defaut en memoire, le fichier n'est pas touche.");
+        }
+        return s;
+    }
+
+    /// <summary>Un seul essai de lecture, sans attendre (pour le gardien).</summary>
+    public static Settings LoadOnce(bool quiet = false)
+    {
         if (!File.Exists(FilePath))
         {
             // pas de fichier : peut-etre une ecriture interrompue, on tente la sauvegarde
-            var fromBak = TryRead(BackupPath, out _);
-            return fromBak ?? new Settings();
+            var fromBak = TryRead(BackupPath, out var bakErr);
+            if (fromBak != null) { fromBak.LoadNote = "settings.bak (settings.json absent)"; if (!quiet) Log("settings.json absent : sauvegarde settings.bak utilisee."); return fromBak; }
+            return new Settings { IsFallback = true, LoadNote = $"settings.json absent ({FilePath}), settings.bak : {bakErr}" };
         }
 
         // Le fichier peut etre bloque un instant (antivirus, autre programme) : on reessaie
@@ -180,18 +219,18 @@ public class Settings
         for (int attempt = 0; attempt < 10; attempt++)
         {
             var s = TryRead(FilePath, out lastError);
-            if (s != null) return s;
+            if (s != null) { s.LoadNote = "settings.json"; return s; }
             Thread.Sleep(150);
         }
 
         // Illisible : on essaie la sauvegarde automatique
         var bak = TryRead(BackupPath, out _);
-        Log($"Lecture impossible de settings.json ({lastError}). " + (bak != null ? "Sauvegarde settings.bak utilisee." : "Aucune sauvegarde lisible."));
-        if (bak != null) return bak;
+        if (!quiet) Log($"Lecture impossible de settings.json ({lastError}). " + (bak != null ? "Sauvegarde settings.bak utilisee." : "Aucune sauvegarde lisible."));
+        if (bak != null) { bak.LoadNote = "settings.bak (settings.json illisible)"; return bak; }
 
         // Rien de lisible : on garde une copie du fichier abime et on ne l'ecrase pas
         try { File.Copy(FilePath, Path.Combine(Dir, $"settings.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true); } catch { }
-        return new Settings { ReadOnlyBecauseLoadFailed = true };
+        return new Settings { ReadOnlyBecauseLoadFailed = true, IsFallback = true, LoadNote = "settings.json illisible : " + lastError };
     }
 
     static Settings TryRead(string path, out string error)
@@ -252,7 +291,13 @@ public class Settings
                 // journal limite : au-dela de 256 Ko, l'ancien devient log.old.txt (jamais plus de ~512 Ko au total)
                 var fi = new FileInfo(LogPath);
                 if (fi.Exists && fi.Length > 256 * 1024) File.Move(LogPath, Path.Combine(Dir, "log.old.txt"), true);
-                File.AppendAllText(LogPath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {msg}{Environment.NewLine}");
+                string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {msg}{Environment.NewLine}";
+                // le journal peut etre bloque un instant (antivirus...) : quelques essais
+                for (int i = 0; ; i++)
+                {
+                    try { File.AppendAllText(LogPath, line); break; }
+                    catch (IOException) when (i < 5) { Thread.Sleep(100); }
+                }
             }
         }
         catch { }

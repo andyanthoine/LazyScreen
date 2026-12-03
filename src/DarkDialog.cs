@@ -172,6 +172,24 @@ public class DarkDialog : DarkForm
         return r.Result == "keep";
     }
 
+    /// <summary>Ferme la boite depuis le code (par ex. "Annuler" sur le telephone).</summary>
+    public void CloseWith(string result) { data.Result = result; Close(); }
+
+    /// <summary>Compte a rebours non bloquant avant de redemarrer / eteindre... : done("go" | "now" | "cancel").</summary>
+    public static DarkDialog PcCountdown(Point near, string title, string message, int seconds, Action<string> done)
+    {
+        var d = new DarkDialog(near, Theme.GPower, Theme.Danger, title, message,
+            new[]
+            {
+                new DialogButton(L.T("Cancel", "Annuler"), ButtonKind.Accent, "cancel", Theme.GUndo),
+                new DialogButton(L.T("Now", "Maintenant"), ButtonKind.Normal, "now"),
+            }, seconds, "go", null, null, false);
+        d.TopMost = true;
+        d.FormClosed += (_, _) => done(d.data.Result);
+        d.Show();
+        return d;
+    }
+
     /// <summary>Erreur attrapee : on affiche le message, et on garde tout le detail (pile d'appels) dans log.txt.</summary>
     public static void Error(Point near, Exception ex, string prefix = null)
     {

@@ -2,6 +2,22 @@
 
 Every LazyScreen update, newest first. Download the latest version from the [releases page](../../releases/latest).
 
+## 1.3.1 — December 2026
+
+### New
+- 🔌 **Lock, sleep, restart or shut down the PC from the phone.** A new **PC** section on the phone remote: Lock, Sleep, Hibernate (when Windows allows it), Restart, Shut down and Sign out.
+  - **Off by default**: tick *Lock, sleep, restart or shut down the PC from the phone* in ⚙ Settings.
+  - To avoid accidents, every action except Lock needs a **second tap**, then waits **10 seconds** with a **Cancel** button on the phone *and* on the PC.
+  - Programs are asked to close normally, so Windows can still warn you about unsaved work.
+  - Note: once the PC is asleep or off, the phone can't wake it up.
+- 👁️ **Choose which sections you see.** In ⚙ Settings → *Sections shown*, click Profiles, Screens, Sound, Power or Windows to show or hide it, in the main window and on the phone.
+- 📄 **"Show log" button** in ⚙ Settings, next to *Copy diagnostic info*: opens `log.txt` in one click.
+
+### Improved
+- 📱 **The phone remote is more reliable.** If it stops answering (for example after a network change or when the PC wakes up), LazyScreen now notices it within 15 seconds and starts it again by itself.
+- 🛡️ **Safer start with Windows.** If the settings file can't be read for a moment when Windows starts, LazyScreen waits for it instead of starting with empty settings, never overwrites your settings, and reloads them as soon as they are readable.
+- 🩺 The log now notes each start (where the settings came from, number of profiles, phone remote on or off) and when the phone remote starts or stops, to make problems easier to understand.
+
 ## 1.3.0 — December 2026
 
 ### New
