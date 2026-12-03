@@ -6,6 +6,7 @@
 
 <p align="center">
   <b>Switch your main display, turn screens on and off, and move windows between monitors — in one click, mouse only.</b><br>
+  📱 <b>Or from the couch with your phone</b>, no app to install.<br>
   Made for people who watch movies on a TV plugged into their PC.
 </p>
 
@@ -20,8 +21,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" width="460" alt="LazyScreen main window">
+  <img src="docs/screenshot.png" width="420" alt="LazyScreen main window" valign="middle">
+  &nbsp;&nbsp;
+  <img src="docs/phone.png" width="230" alt="LazyScreen phone remote" valign="middle">
 </p>
+<p align="center"><sub>On the PC &nbsp;·&nbsp; and on your phone (<a href="#phone-remote-">phone remote</a>)</sub></p>
 
 ---
 
@@ -33,6 +37,7 @@ Windows display settings are buried several clicks deep, and they are a pain whe
 
 ## Features
 
+- 📱 **Phone remote** — no need to get up: control everything from your phone's browser on the same Wi-Fi, with no app to install. Screens, main display, profiles, sound, power, and if you want, lock, sleep, restart or shut down the PC. Secure pairing with a QR code, off by default ([details](#phone-remote-)).
 - 🖥️ **Make this screen the main display** — one big button, for the screen you are looking at.
 - ⏻ **Turn any screen off or back on.** Screens come back at their old place, with their old resolution and refresh rate.
 - 🎬 **Profiles** — save setups like *"Movie night"* (TV only, sound on the TV) or *"Desk"* and switch in one click. Each profile remembers the screens, their layout, resolution, refresh rate, main display, sound output and (if you want) power settings. You can even put a profile on your desktop as its own shortcut.
@@ -41,7 +46,6 @@ Windows display settings are buried several clicks deep, and they are a pain whe
 - 🔊 **Switch the sound output** (TV / speakers / headset) in one click.
 - ⚡ **Power options** — power plan, Windows power mode, and when screens turn off or the PC goes to sleep. Profiles can save them too, so *"Movie night"* never falls asleep mid-film.
 - 📐 **Change resolution and refresh rate** (720p, 1080p, 1440p, 4K…, 60 / 120 / 144 Hz…).
-- 📱 **Phone remote** — control everything from your phone's browser on the same Wi-Fi, no app to install. Secure pairing with a QR code, off by default ([details](#phone-remote-)). If you want, it can also lock, sleep, restart or shut down the PC.
 - 🛟 **Safety first** — risky changes ask *"Keep these settings?"* and go back automatically if you can't see anything (15 seconds by default, adjustable or can be turned off, and optionally asked on the phone too).
 - 🔁 **Reliable profiles** — if screens waking up from standby make Windows put back its old layout, LazyScreen notices and fixes it by itself.
 - 🖱️ **Mouse only**:
@@ -178,7 +182,7 @@ LazyScreen shows a small "Support LazyScreen" banner at the bottom of its window
 <details>
 <summary>🇫🇷 <b>En français</b></summary>
 
-**LazyScreen** permet, en un clic et uniquement à la souris, de :
+**LazyScreen** permet, en un clic et uniquement à la souris, **ou depuis votre téléphone sans rien installer**, de :
 
 - mettre l'écran que vous regardez en **écran principal** ;
 - **couper ou rallumer** un écran (il revient à sa place, avec sa définition et sa fréquence) ;
