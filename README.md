@@ -52,8 +52,9 @@ Windows display settings are buried several clicks deep, and they are a pain whe
   - **Hot corner:** push the mouse into the top-left corner of any screen to open LazyScreen, even over a full-screen movie (after 0.5 s by default, from 0.3 to 10 s).
   - **Rescue gesture:** keep the mouse in that corner for **3 seconds** (adjustable from 2 to 30 s) and every screen turns back on. Handy if your only active screen is a TV you just switched off.
 - ⚙️ **Simple Settings window** — checkboxes with a short explanation for each option.
-- 🔽 **Collapsible sections** — fold away what you don't use, LazyScreen remembers it, or hide a section completely in ⚙ Settings → *Sections shown*.
-- 🌙 Dark, modern interface · 🇬🇧 English / 🇫🇷 Français · Lives in the system tray.
+- 🔽 **Collapsible sections, in your order** — fold away what you don't use, put what you use most at the top (arrows in ⚙ Settings, or right-click a section title), or hide a section completely. The Settings window works the same way.
+- ⬆️ **Updates in one click** — LazyScreen tells you when a new version is out and updates itself, keeping your settings.
+- 🌙 Dark, modern interface · 8 languages: English, Français, Español, Deutsch, Português (Brasil), 简体中文, Русский, 日本語 (Windows language by default) · Lives in the system tray.
 
 <p align="center">
   <img src="docs/collapsed.png" width="380" alt="Sections folded away" valign="top">
@@ -122,7 +123,9 @@ If the TV is unplugged, or cuts its HDMI signal when turned off: yes, Windows sw
 
 **Does it need administrator rights?** No.
 
-**Does it send any data?** No. LazyScreen works fully offline: nothing is sent over the internet. The optional phone remote only talks to your phone on your local network. Settings are stored in `%APPDATA%\LazyScreen`.
+**Does it send any data?** No personal data. The only internet request is the update check: once a day, LazyScreen asks GitHub's public API for the latest version number (GitHub sees your IP address, like any visit to the site). You can turn it off in **⚙ Settings → Support and info**. Everything else works offline, and the optional phone remote only talks to your phone on your local network. Settings are stored in `%APPDATA%\LazyScreen`.
+
+**How do I update it?** When a new version is out, LazyScreen shows a notification and an **Update** button at the top of its window. One click downloads it from this page's releases, checks its SHA-256 fingerprint, replaces the `.exe` and restarts, keeping your settings and profiles. You can also click **⚙ Settings → Check for updates**.
 
 **Something went wrong, is there a log?** Yes: `log.txt` in `%APPDATA%\LazyScreen`. It records errors and crashes, stays on your PC and never grows past about 512 KB. Open it with **⚙ Settings → Show log**. The easiest way to share it: **⚙ Settings → Copy diagnostic info**, then paste it in a [bug report](../../issues/new?template=bug_report.yml). It includes your screens, settings and the end of the log, but no phone key, email or donor code.
 
@@ -190,14 +193,15 @@ LazyScreen shows a small "Support LazyScreen" banner at the bottom of its window
 - **déplacer une fenêtre** d'un écran à l'autre avec des aperçus en direct, même VLC en plein écran ;
 - changer la **sortie son**, la **définition** et la **fréquence** ;
 - régler l'**énergie** (mode de gestion de l'alimentation, extinction des écrans, mise en veille), et l'enregistrer dans un profil ;
-- **replier les sections** inutiles d'un clic sur leur titre, ou les masquer dans **⚙ → Sections affichées** ;
+- **replier les sections** d'un clic sur leur titre, les **réordonner** (flèches dans **⚙ → Sections**, ou clic droit sur un titre) ou les masquer ;
 - **piloter depuis votre téléphone** (même Wi-Fi, sans appli à installer) : **⚙ → Télécommande téléphone…**, scannez le QR code puis cliquez sur « Autoriser » sur le PC. Désactivé par défaut, appairage sécurisé. En option, le téléphone peut aussi verrouiller, mettre en veille, redémarrer ou éteindre le PC ;
 - ouvrir l'appli avec le **coin actif** (souris en haut à gauche), et tout rallumer avec le **geste de secours** (3 secondes dans ce coin) : les deux délais se règlent dans **⚙** ;
-- tout régler dans une **fenêtre de réglages** simple, avec des cases à cocher (dont « Garder cette configuration ? », aussi possible sur le téléphone).
+- tout régler dans une **fenêtre de réglages** simple, avec des cases à cocher (dont « Garder cette configuration ? », aussi possible sur le téléphone) ;
+- **se mettre à jour en un clic** : LazyScreen vérifie une fois par jour sur GitHub s'il existe une nouvelle version, vous prévient, et se met à jour tout seul en gardant vos réglages (vérification désactivable dans **⚙ → Soutien et infos** ; rien de personnel n'est envoyé).
 
 **Téléchargement :** dans la [dernière version](../../releases/latest), prenez `LazyScreen.exe` (aucune installation). Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires → Exécuter quand même**.
 
-La langue se change dans **⚙ → Langue**. Les nouveautés de chaque version sont dans le [journal des modifications](CHANGELOG.md) (en anglais).
+Disponible en 8 langues (anglais, français, espagnol, allemand, portugais du Brésil, chinois simplifié, russe, japonais) ; la langue se change dans **⚙ → Langue**. Les nouveautés de chaque version sont dans le [journal des modifications](CHANGELOG.md) (en anglais).
 
 **Code source :** LazyScreen est open source (licence GPL v3), le code est dans le dossier [`src`](src).
 

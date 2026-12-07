@@ -167,9 +167,53 @@ const T={
   waitTitle:"Confirmez sur le PC",waitText:"Cliquez sur « Autoriser » dans la fenêtre qui vient de s'ouvrir sur le PC.",
   refusedTitle:"Connexion refusée",refusedText:"Le PC a refusé ce téléphone, ou le QR code a expiré. Affichez un nouveau QR code sur le PC et scannez-le.",
   lostTitle:"PC injoignable",lostText:"Vérifiez que le PC est allumé, que LazyScreen tourne et que ce téléphone est sur le même Wi-Fi.",
-  retry:"Réessayer",keepQ:"Garder cette configuration ?",keepT:"Sans réponse, l'ancienne configuration revient dans {0} s.",keep:"Garder",revert:"Annuler",forget:"Oublier ce PC",forgetQ:"Déconnecter ce téléphone du PC ? Il faudra scanner un nouveau QR code.",noProfiles:"Aucun profil.",pc:"PC",again:"Appuyez encore pour confirmer",cancel:"Annuler"}};
-let lang=(localStorage.getItem("sp_lang")||navigator.language||"en").toLowerCase().startsWith("fr")?"fr":"en";
-const t=k=>T[lang][k];
+  retry:"Réessayer",keepQ:"Garder cette configuration ?",keepT:"Sans réponse, l'ancienne configuration revient dans {0} s.",keep:"Garder",revert:"Annuler",forget:"Oublier ce PC",forgetQ:"Déconnecter ce téléphone du PC ? Il faudra scanner un nouveau QR code.",noProfiles:"Aucun profil.",pc:"PC",again:"Appuyez encore pour confirmer",cancel:"Annuler"},
+ es:{screens:"PANTALLAS",profiles:"PERFILES",sound:"SALIDA DE SONIDO",power:"ENERGÍA",main:"Principal",off:"Apagar",on:"Encender",isOff:"Apagada",
+  allOn:"Encender todas las pantallas",plan:"Plan de energía",mode:"Modo de energía",screenOff:"Apagar las pantallas después de",sleep:"Suspender el PC después de",
+  pairTitle:"No conectado",pairText:"En el PC, abre LazyScreen → ⚙ Ajustes → Control remoto del teléfono y escanea el código QR con este teléfono.",
+  waitTitle:"Confirma en el PC",waitText:"Haz clic en «Permitir» en la ventana que acaba de abrirse en el PC.",
+  refusedTitle:"Conexión rechazada",refusedText:"El PC rechazó este teléfono o el código QR caducó. Muestra un nuevo código QR en el PC y vuelve a escanearlo.",
+  lostTitle:"PC inaccesible",lostText:"Comprueba que el PC está encendido, que LazyScreen se está ejecutando y que este teléfono está en la misma red Wi-Fi.",
+  retry:"Reintentar",keepQ:"¿Mantener esta configuración?",keepT:"Si no haces nada, la configuración anterior vuelve en {0} s.",keep:"Mantener",revert:"Revertir",forget:"Olvidar este PC",forgetQ:"¿Desconectar este teléfono del PC? Tendrás que escanear un nuevo código QR.",noProfiles:"Aún no hay perfiles.",pc:"PC",again:"Toca otra vez para confirmar",cancel:"Cancelar"},
+ de:{screens:"BILDSCHIRME",profiles:"PROFILE",sound:"AUDIOAUSGABE",power:"ENERGIE",main:"Haupt",off:"Aus",on:"Ein",isOff:"Aus",
+  allOn:"Alle Bildschirme einschalten",plan:"Energiesparplan",mode:"Energiemodus",screenOff:"Bildschirme ausschalten nach",sleep:"PC in den Energiesparmodus nach",
+  pairTitle:"Nicht verbunden",pairText:"Öffne auf dem PC LazyScreen → ⚙ Einstellungen → Handy-Fernbedienung und scanne dann den QR-Code mit diesem Handy.",
+  waitTitle:"Am PC bestätigen",waitText:"Klicke im gerade geöffneten Fenster auf dem PC auf „Erlauben“.",
+  refusedTitle:"Verbindung abgelehnt",refusedText:"Der PC hat dieses Handy abgelehnt oder der QR-Code ist abgelaufen. Zeige einen neuen QR-Code am PC an und scanne ihn erneut.",
+  lostTitle:"PC nicht erreichbar",lostText:"Prüfe, ob der PC an ist, LazyScreen läuft und dieses Handy im selben WLAN ist.",
+  retry:"Erneut versuchen",keepQ:"Diese Einstellungen behalten?",keepT:"Ohne Antwort kehren die vorherigen Einstellungen in {0} s zurück.",keep:"Behalten",revert:"Zurück",forget:"Diesen PC vergessen",forgetQ:"Dieses Handy vom PC trennen? Du musst dann einen neuen QR-Code scannen.",noProfiles:"Noch keine Profile.",pc:"PC",again:"Zum Bestätigen erneut tippen",cancel:"Abbrechen"},
+ "pt-BR":{screens:"TELAS",profiles:"PERFIS",sound:"SAÍDA DE SOM",power:"ENERGIA",main:"Principal",off:"Desligar",on:"Ligar",isOff:"Desligada",
+  allOn:"Ligar todas as telas",plan:"Plano de energia",mode:"Modo de energia",screenOff:"Desligar as telas depois de",sleep:"Suspender o PC depois de",
+  pairTitle:"Não conectado",pairText:"No PC, abra o LazyScreen → ⚙ Configurações → Controle remoto pelo celular e escaneie o QR code com este celular.",
+  waitTitle:"Confirme no PC",waitText:"Clique em “Permitir” na janela que acabou de abrir no PC.",
+  refusedTitle:"Conexão recusada",refusedText:"O PC recusou este celular ou o QR code expirou. Mostre um novo QR code no PC e escaneie de novo.",
+  lostTitle:"PC inacessível",lostText:"Verifique se o PC está ligado, se o LazyScreen está rodando e se este celular está na mesma rede Wi-Fi.",
+  retry:"Tentar de novo",keepQ:"Manter estas configurações?",keepT:"Se você não fizer nada, as configurações anteriores voltam em {0} s.",keep:"Manter",revert:"Reverter",forget:"Esquecer este PC",forgetQ:"Desconectar este celular do PC? Você vai precisar escanear um novo QR code.",noProfiles:"Nenhum perfil ainda.",pc:"PC",again:"Toque de novo para confirmar",cancel:"Cancelar"},
+ "zh-Hans":{screens:"屏幕",profiles:"配置",sound:"声音输出",power:"电源",main:"主屏",off:"关闭",on:"开启",isOff:"已关闭",
+  allOn:"开启所有屏幕",plan:"电源计划",mode:"电源模式",screenOff:"在此时间后关闭屏幕",sleep:"在此时间后让电脑睡眠",
+  pairTitle:"未连接",pairText:"在电脑上打开 LazyScreen → ⚙ 设置 → 手机遥控，然后用这部手机扫描二维码。",
+  waitTitle:"请在电脑上确认",waitText:"在电脑上刚打开的窗口中点击“允许”。",
+  refusedTitle:"连接被拒绝",refusedText:"电脑拒绝了这部手机，或二维码已过期。请在电脑上显示新的二维码并重新扫描。",
+  lostTitle:"无法连接电脑",lostText:"请检查电脑已开机、LazyScreen 正在运行，并且这部手机连接的是同一个 Wi-Fi。",
+  retry:"重试",keepQ:"保留这些设置？",keepT:"如果不操作，之前的设置将在 {0} 秒后恢复。",keep:"保留",revert:"还原",forget:"忘记这台电脑",forgetQ:"要断开这部手机与电脑的连接吗？之后需要重新扫描二维码。",noProfiles:"还没有配置。",pc:"电脑",again:"再点一次以确认",cancel:"取消"},
+ ru:{screens:"ЭКРАНЫ",profiles:"ПРОФИЛИ",sound:"ВЫВОД ЗВУКА",power:"ПИТАНИЕ",main:"Основной",off:"Выключить",on:"Включить",isOff:"Выключен",
+  allOn:"Включить все экраны",plan:"Схема питания",mode:"Режим питания",screenOff:"Отключать экраны через",sleep:"Переводить ПК в сон через",
+  pairTitle:"Не подключено",pairText:"На ПК откройте LazyScreen → ⚙ Настройки → Пульт на телефоне и отсканируйте QR-код этим телефоном.",
+  waitTitle:"Подтвердите на ПК",waitText:"Нажмите «Разрешить» в окне, которое только что открылось на ПК.",
+  refusedTitle:"Подключение отклонено",refusedText:"ПК отклонил этот телефон или срок QR-кода истёк. Покажите новый QR-код на ПК и отсканируйте его снова.",
+  lostTitle:"ПК недоступен",lostText:"Проверьте, что ПК включён, LazyScreen запущена, а телефон в той же сети Wi-Fi.",
+  retry:"Повторить",keepQ:"Сохранить эти параметры?",keepT:"Если ничего не делать, прежние параметры вернутся через {0} с.",keep:"Сохранить",revert:"Вернуть",forget:"Забыть этот ПК",forgetQ:"Отключить этот телефон от ПК? Потребуется снова отсканировать QR-код.",noProfiles:"Профилей пока нет.",pc:"ПК",again:"Нажмите ещё раз для подтверждения",cancel:"Отмена"},
+ ja:{screens:"画面",profiles:"プロファイル",sound:"サウンド出力",power:"電源",main:"メイン",off:"オフ",on:"オン",isOff:"オフ",
+  allOn:"すべての画面をオン",plan:"電源プラン",mode:"電源モード",screenOff:"画面をオフにするまでの時間",sleep:"PC をスリープするまでの時間",
+  pairTitle:"未接続",pairText:"PC で LazyScreen → ⚙ 設定 → スマホリモコン を開き、このスマホで QR コードを読み取ってください。",
+  waitTitle:"PC で確認してください",waitText:"PC で開いたウィンドウの「許可」をクリックしてください。",
+  refusedTitle:"接続が拒否されました",refusedText:"PC がこのスマホを拒否したか、QR コードの期限が切れました。PC に新しい QR コードを表示して、もう一度読み取ってください。",
+  lostTitle:"PC に接続できません",lostText:"PC の電源が入っているか、LazyScreen が起動しているか、このスマホが同じ Wi-Fi に接続しているか確認してください。",
+  retry:"再試行",keepQ:"この設定を保持しますか？",keepT:"何もしなければ、{0} 秒後に元の設定に戻ります。",keep:"保持",revert:"元に戻す",forget:"この PC を削除",forgetQ:"このスマホと PC の接続を解除しますか？もう一度 QR コードを読み取る必要があります。",noProfiles:"プロファイルはまだありません。",pc:"PC",again:"もう一度タップして確定",cancel:"キャンセル"}};
+const pickLang=l=>{l=String(l||"en").toLowerCase();for(const c of ["fr","es","de","ru","ja"])if(l.startsWith(c))return c;
+ if(l.startsWith("pt"))return "pt-BR";if(l.startsWith("zh"))return "zh-Hans";return T[l]?l:"en"};
+let lang=T[localStorage.getItem("sp_lang")]?localStorage.getItem("sp_lang"):pickLang(navigator.language);
+const t=k=>(T[lang]&&T[lang][k])||T.en[k];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // ---------------------------------------------------------------- connexion signee
@@ -248,21 +292,22 @@ function show(s){
   h+=`<div class="pcwait"><h3 id="pcT">${esc(pp.text.replace("{0}",left))}</h3><button class="accent big" data-a="pcCancel">↶ ${esc(t("cancel"))}</button></div>`;
   show.pcd=setInterval(()=>{left--;const e=document.getElementById("pcT");if(e)e.textContent=pp.text.replace("{0}",Math.max(0,left));
    if(left<=0){clearInterval(show.pcd);setTimeout(refresh,1500)}},1000)}
- const hid=s.hidden||[];
- if(!hid.includes("screens"))h+=sec("screens",t("screens"),s.monitors.map(m=>`
+ const hid=s.hidden||[],S={};
+ if(!hid.includes("screens"))S.screens=sec("screens",t("screens"),s.monitors.map(m=>`
   <div class="card ${m.active?"":"offc"}" style="${m.primary?"border-color:#46629a":""}">
    <div class="info"><div class="name"><span class="num">${m.number}</span>${esc(m.name)}</div><div class="sub">${esc(m.active?m.mode:t("isOff"))}</div></div>
    ${m.active?`<button class="${m.primary?"on":""}" ${m.primary?"disabled":""} data-a="primary" data-key="${esc(m.key)}">★ ${esc(t("main"))}</button>`:""}
    <button class="${m.active?"danger":"accent"}" ${m.active&&active<=1?"disabled":""} data-a="toggle" data-key="${esc(m.key)}">${esc(m.active?t("off"):t("on"))}</button>
   </div>`).join("")+(active<s.monitors.length?`<button class="accent big mt" data-a="allOn">${esc(t("allOn"))}</button>`:""));
- if(!hid.includes("profiles"))h+=sec("profiles",t("profiles"),s.profiles.length?`<div class="grid">${s.profiles.map(p=>`<button class="${p.current?"on":""}" data-a="profile" data-i="${p.i}">▶ ${esc(p.name)}</button>`).join("")}</div>`:`<div class="sub">${esc(t("noProfiles"))}</div>`);
- if(s.audio&&s.audio.length&&!hid.includes("sound"))h+=sec("sound",t("sound"),`<div class="list">${s.audio.map(a=>`<button class="${a.on?"on":""}" ${a.on?"disabled":""} data-a="audio" data-id="${esc(a.id)}">${a.on?"🔊 ":""}${esc(a.name)}</button>`).join("")}</div>`);
+ if(!hid.includes("profiles"))S.profiles=sec("profiles",t("profiles"),s.profiles.length?`<div class="grid">${s.profiles.map(p=>`<button class="${p.current?"on":""}" data-a="profile" data-i="${p.i}">▶ ${esc(p.name)}</button>`).join("")}</div>`:`<div class="sub">${esc(t("noProfiles"))}</div>`);
+ if(s.audio&&s.audio.length&&!hid.includes("sound"))S.sound=sec("sound",t("sound"),`<div class="list">${s.audio.map(a=>`<button class="${a.on?"on":""}" ${a.on?"disabled":""} data-a="audio" data-id="${esc(a.id)}">${a.on?"🔊 ":""}${esc(a.name)}</button>`).join("")}</div>`);
  if(s.power&&!hid.includes("power")){const p=s.power;
   let ph=`<div class="sub" style="margin:0 2px 6px">${esc(t("plan"))}</div><div class="grid3">${p.plans.map(x=>`<button class="${x.on?"on":""}" ${x.on?"disabled":""} data-a="plan" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`;
   if(p.modes)ph+=`<div class="sub" style="margin:12px 2px 6px">${esc(t("mode"))}</div><div class="grid3">${p.modes.map(x=>`<button class="${x.on?"on":""}" ${x.on?"disabled":""} data-a="mode" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join("")}</div>`;
   const opts=v=>p.timeouts.map(o=>`<option value="${o.s}" ${o.s===v?"selected":""}>${esc(o.name)}</option>`).join("")+(p.timeouts.some(o=>o.s===v)?"":`<option selected>${v<0?"?":Math.round(v/60)+" min"}</option>`);
   ph+=`<div class="grid mt" style="margin-top:12px"><label class="sel">${esc(t("screenOff"))}<select data-a="screenOff">${opts(p.screenOff)}</select></label><label class="sel">${esc(t("sleep"))}<select data-a="sleep">${opts(p.sleep)}</select></label></div>`;
-  h+=sec("power",t("power"),ph)}
+  S.power=sec("power",t("power"),ph)}
+ (s.order||["profiles","screens","sound","power"]).forEach(k=>{if(S[k])h+=S[k]});
  if(s.pcPower){const ar=armed&&Date.now()<armed.until?armed.id:null;
   h+=sec("pc",t("pc"),`<div class="grid">${s.pcPower.actions.map(x=>`<button class="${ar===x.id?"armed":""}" data-a="pc" data-id="${esc(x.id)}">${ar===x.id?`${esc(x.name)} ?<span class="hint">${esc(t("again"))}</span>`:esc(x.name)}</button>`).join("")}</div>`)}
  h+=`<div class="foot"><button class="link" id="forget">${esc(t("forget"))}</button></div>`;

@@ -2,6 +2,17 @@
 
 Every LazyScreen update, newest first. Download the latest version from the [releases page](../../releases/latest).
 
+## 1.4.0 — December 2026
+
+### New
+- 🌍 **LazyScreen speaks 8 languages**: English, Français, Español, Deutsch, Português (Brasil), 简体中文, Русский and 日本語. On first start it uses your Windows language, and you can change it in ⚙ Settings → Language. The phone remote follows the same language.
+- ↕️ **Put the sections in the order you like.** In ⚙ Settings → *Sections (shown and order)*, use the ▲ ▼ arrows, or right-click a section title in the main window: *Move up*, *Move down*, *Move to the top*, *Move to the bottom* or *Hide this section*. The same order is used on the phone.
+- ⬆️ **Updates in one click.** Once a day, LazyScreen asks GitHub for the latest version. When there is a new one, you get a notification and an *Update* button at the top of the window: LazyScreen downloads the new version, checks its SHA-256 fingerprint against the one published on GitHub, replaces itself and restarts, keeping your settings and profiles. You can also check by hand, or turn the daily check off, in ⚙ Settings → *Support and info*. Only your IP address is seen by GitHub, nothing personal is sent. If LazyScreen is in a protected folder (like Program Files), the button opens the download page instead.
+- 🗂️ **The Settings window works like the main window.** Click a title (General, Safety, Phone remote…) to collapse it, right-click it to move it up or down, and the window grows or shrinks to fit, like the main window. A collapsed section shows a short summary next to its title.
+
+### Improved
+- 🔘 Buttons now make room for longer words, so labels are no longer cut in languages with long words.
+
 ## 1.3.3 — December 2026
 
 ### Improved

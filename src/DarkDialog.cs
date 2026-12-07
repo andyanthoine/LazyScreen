@@ -233,8 +233,7 @@ public class DarkDialog : DarkForm
     public static string Crash(Point near, string message)
     {
         var r = Run(new DarkDialog(near, "", Theme.Danger, L.T("Something went wrong", "Un problème est survenu"),
-            L.T($"LazyScreen hit an unexpected error, but it keeps running.\n\n{message}\n\nThe details were saved in log.txt. Reporting it helps fix it for everyone.",
-                $"LazyScreen a rencontré une erreur inattendue, mais continue de fonctionner.\n\n{message}\n\nLes détails sont enregistrés dans log.txt. Le signaler aide à le corriger pour tout le monde."),
+            L.F("LazyScreen hit an unexpected error, but it keeps running.\n\n{0}\n\nThe details were saved in log.txt. Reporting it helps fix it for everyone.", "LazyScreen a rencontré une erreur inattendue, mais continue de fonctionner.\n\n{0}\n\nLes détails sont enregistrés dans log.txt. Le signaler aide à le corriger pour tout le monde.", message),
             new[]
             {
                 new DialogButton(L.T("Report the bug", "Signaler le bug"), ButtonKind.Accent, "report", ""),

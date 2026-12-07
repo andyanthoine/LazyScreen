@@ -59,7 +59,7 @@ internal static class Program
         {
             var settings = Settings.Load();
             var prof = settings.Profiles.FirstOrDefault(p => p.Name.Equals(args[pi + 1], StringComparison.OrdinalIgnoreCase));
-            if (prof == null) { DarkDialog.Error(Native.CursorPos(), L.T($"Profile \"{args[pi + 1]}\" not found.", $"Profil « {args[pi + 1]} » introuvable.")); return; }
+            if (prof == null) { DarkDialog.Error(Native.CursorPos(), L.F("Profile \"{0}\" not found.", "Profil « {0} » introuvable.", args[pi + 1])); return; }
             try
             {
                 DisplayManager.ApplyLayout(prof.Monitors, prof.Primary, prof.Layout);
@@ -124,11 +124,15 @@ internal static class Program
         if (ri >= 0 && ri + 1 < args.Length)
         {
             var app0 = new App(false);
+            int li = Array.FindIndex(args, x => x.Equals("--lang", StringComparison.OrdinalIgnoreCase));
+            if (li >= 0 && li + 1 < args.Length) L.Init(args[li + 1]); // captures dans une langue donnee (en memoire seulement)
             if (args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase)))
             {
                 // capture d'ecran pour la page GitHub : en memoire seulement, rien n'est enregistre
                 app0.Settings.SupporterCode = null;
                 app0.Settings.HiddenSections = new(); // toutes les sections visibles sur les captures
+                app0.Settings.SectionOrder = new(); // ordre par defaut sur les captures
+                app0.Settings.SettingsOrder = new(); app0.Settings.SettingsCollapsed = new();
                 string[] demo = { "All screens", "Desk", "Movie night" };
                 for (int i = 0; i < Math.Min(demo.Length, app0.Settings.Profiles.Count); i++) app0.Settings.Profiles[i].Name = demo[i];
             }
@@ -150,11 +154,25 @@ internal static class Program
             app0.Settings.HiddenSections = new() { "sound", "windows" };
             Snap(new PopupForm(app0, at), "popup-hidden");
             app0.Settings.HiddenSections = savedHidden;
+            var savedOrder = app0.Settings.SectionOrder; // en memoire seulement
+            app0.Settings.SectionOrder = new() { "sound", "windows", "profiles" };
+            Snap(new PopupForm(app0, at), "popup-order");
+            app0.Settings.SectionOrder = savedOrder;
             Snap(new WindowPickerForm(app0, at), "picker");
             Snap(new SupporterForm(app0.Settings, at), "supporter");
             Snap(DarkDialog.CreateDonateInfo(at), "donate");
             if (app0.Settings.RemoteEnabled) { app0.Remote?.Start(); Snap(new RemoteForm(app0, at), "remote"); }
             Snap(new SettingsForm(app0, at), "settings");
+            app0.DemoUpdate(new UpdateInfo(new Version(1, 5, 0), "v1.5.0", Updater.ReleasesPage, "LazyScreen.exe",
+                "https://github.com/" + Updater.Repo + "/releases/download/v1.5.0/LazyScreen.exe", 1, "00"));
+            Snap(new PopupForm(app0, at), "popup-update");
+            Snap(new SettingsForm(app0, at), "settings-update");
+            app0.DemoUpdate(null);
+            var savedSO = app0.Settings.SettingsOrder; var savedSC = app0.Settings.SettingsCollapsed; // en memoire seulement
+            app0.Settings.SettingsOrder = new() { "remote", "sections" };
+            app0.Settings.SettingsCollapsed = new() { "general", "safety", "support" };
+            Snap(new SettingsForm(app0, at), "settings-order");
+            app0.Settings.SettingsOrder = savedSO; app0.Settings.SettingsCollapsed = savedSC;
             Snap(DarkDialog.PcCountdown(at, PcPower.Title("restart"), L.T("Requested from the phone.", "Demandé depuis le téléphone.") + " " + PcPower.Countdown("restart") + ".", PcPower.Delay, _ => { }), "pc-countdown"); // le rendu ne lance rien
             var tv = DisplayManager.GetMonitors().FirstOrDefault(m => m.Active && m.IsTvLike);
             if (tv != null) Snap(new PopupForm(app0, new Point(tv.Bounds.X + 100, tv.Bounds.Y + 100)), "popup-tv");
@@ -239,7 +257,8 @@ internal static class Program
             // on libere l'instance unique avant de relancer, sinon la nouvelle se fermerait aussitot
             try { mutex.ReleaseMutex(); } catch { }
             mutex.Dispose();
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath, "--tray") { UseShellExecute = false }); }
+            // apres une mise a jour : le nouvel exe est au meme endroit que l'ancien
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app.RestartPath ?? Environment.ProcessPath, app.UpdatedRestart ? "--tray --updated" : "--tray") { UseShellExecute = false }); }
             catch (Exception ex) { Settings.LogError("relance", ex); }
         }
     }

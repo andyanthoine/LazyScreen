@@ -62,6 +62,16 @@ public class PopupForm : DarkForm
         }
     }
 
+    DarkButton updateBanner;
+
+    /// <summary>Progression du telechargement de la mise a jour, dans le bandeau.</summary>
+    public void ShowUpdateProgress(int pct)
+    {
+        if (updateBanner == null || updateBanner.IsDisposed) return;
+        updateBanner.SubText = L.F("Downloading… {0} %", "Téléchargement… {0} %", pct);
+        updateBanner.Invalidate();
+    }
+
     /// <summary>Replie / deplie une section et redessine la fenetre sur place.</summary>
     void ToggleSection(string key)
     {
@@ -95,6 +105,26 @@ public class PopupForm : DarkForm
         gear.Click += (_, _) => app.ShowSettingsMenu(gear, new Point(0, gear.Height));
         y += P(46);
 
+        // ---------- Mise a jour disponible : bandeau avec bouton
+        updateBanner = null;
+        if (app.AvailableUpdate is UpdateInfo upd)
+        {
+            updateBanner = new DarkButton
+            {
+                S = S, Kind = ButtonKind.Accent, Glyph = "", GlyphSize = 16, TextSize = 13.5f,
+                Text = app.Updating ? L.F("Updating to version {0}…", "Mise à jour en version {0}…", upd.Version.ToString(3))
+                                    : L.F("Version {0} is available", "La version {0} est disponible", upd.Version.ToString(3)),
+                SubText = app.Updating ? L.T("Downloading…", "Téléchargement…")
+                        : Updater.CanSelfUpdate(upd) ? L.T("Click to update, LazyScreen restarts by itself", "Cliquez pour mettre à jour, LazyScreen redémarre tout seul")
+                                                    : L.T("Click to open the download page", "Cliquez pour ouvrir la page de téléchargement"),
+                Location = new Point(pad, y), Size = new Size(inner, P(54)),
+                Enabled = !app.Updating,
+            };
+            updateBanner.Click += (_, _) => app.StartUpdate(new Point(Left + Width / 2, Top + P(80)));
+            Controls.Add(updateBanner);
+            y += P(54) + P(12);
+        }
+
         // ---------- Gros bouton : cet ecran en principal
         var big = new DarkButton
         {
@@ -121,26 +151,32 @@ public class PopupForm : DarkForm
         Controls.Add(big);
         y += big.Height + P(18);
 
-        // ---------- Profils
         var off = app.Settings.HiddenSections; // sections masquees dans les reglages
         bool hidden;
-        if (!off.Contains("profiles"))
+        int activeCount = monitors.Count(m => m.Active);
+        foreach (var sectionKey in app.Settings.OrderedSections())
+        {
+        if (off.Contains(sectionKey)) continue;
+
+        // ---------- Profils
+        if (sectionKey == "profiles")
         {
             y = Section("profiles", L.T("PROFILES", "PROFILS"), app.Settings.Profiles.Count.ToString(), y, pad, inner, out hidden);
             if (!hidden) y = ProfilesSection(y, pad, inner, gap);
         }
 
         // ---------- Ecrans
-        int activeCount = monitors.Count(m => m.Active);
-        if (!off.Contains("screens"))
+        if (sectionKey == "screens")
         {
         int screensHeaderY = y;
-        y = Section("screens", L.T("SCREENS", "ÉCRANS"), L.T($"{activeCount} on of {monitors.Count}", $"{activeCount} allumé(s) sur {monitors.Count}"),
-            y, pad, inner - P(110), out hidden);
+        string identifyText = L.T("Identify", "Identifier");
+        int identifyW = Math.Max(P(104), DarkButton.NeededWidth(identifyText, Theme.GIdentify, 12, 13, S));
+        y = Section("screens", L.T("SCREENS", "ÉCRANS"), L.F("{0} on of {1}", "{0} allumé(s) sur {1}", activeCount, monitors.Count),
+            y, pad, inner - identifyW - P(6), out hidden);
         var identify = new DarkButton
         {
-            S = S, Text = L.T("Identify", "Identifier"), Glyph = Theme.GIdentify, Kind = ButtonKind.Ghost, Flat = true, TextSize = 12, GlyphSize = 13,
-            Size = new Size(P(104), P(26)),
+            S = S, Text = identifyText, Glyph = Theme.GIdentify, Kind = ButtonKind.Ghost, Flat = true, TextSize = 12, GlyphSize = 13,
+            Size = new Size(identifyW, P(26)),
         };
         identify.Location = new Point(W - pad - identify.Width + P(8), screensHeaderY - P(5));
         identify.Click += (_, _) => app.Identify();
@@ -153,7 +189,7 @@ public class PopupForm : DarkForm
         }
 
         // ---------- Son
-        if (audio.Count > 0 && !off.Contains("sound"))
+        if (sectionKey == "sound" && audio.Count > 0)
         {
             var cur = audio.FirstOrDefault(a => a.IsDefault);
             y = Section("sound", L.T("SOUND OUTPUT", "SORTIE SON"), cur != null ? Shorten(cur.Name) : null, y, pad, inner, out hidden);
@@ -176,15 +212,16 @@ public class PopupForm : DarkForm
         }
 
         // ---------- Energie
-        if (plans.Count > 0 && !off.Contains("power"))
+        if (sectionKey == "power" && plans.Count > 0)
         {
             y = Section("power", L.T("POWER", "ÉNERGIE"), plans.FirstOrDefault(p => p.Id == activePlan)?.Name, y, pad, inner, out hidden);
             if (!hidden) y = PowerSection(y, pad, inner, gap);
         }
 
         // ---------- Fenetres
-        if (off.Contains("windows")) hidden = true;
-        else y = Section("windows", L.T("WINDOWS", "FENÊTRES"), null, y, pad, inner, out hidden);
+        if (sectionKey == "windows")
+        {
+        y = Section("windows", L.T("WINDOWS", "FENÊTRES"), null, y, pad, inner, out hidden);
         if (!hidden)
         {
             int half = (inner - gap) / 2;
@@ -202,9 +239,11 @@ public class PopupForm : DarkForm
             };
             bring.Click += (_, _) => app.BringAllHere(anchor);
             Controls.Add(bring);
-            y += P(54) + P(14);
+            y += P(54) + P(10);
         }
-        else y += P(4);
+        }
+        }
+        y += P(4);
 
         // ---------- Don (masque pour les donateurs qui ont saisi leur code)
         if (!app.Settings.IsSupporter) AddDonateButton(pad, ref y, inner);
@@ -339,6 +378,13 @@ public class PopupForm : DarkForm
             BorderColor = isHere ? Color.FromArgb(70, 110, 190) : null,
         };
 
+        // boutons de droite : largeur selon le texte (allemand, russe... ont des mots plus longs)
+        string starText = L.T("Main", "Principal"), powerText = m.Active ? L.T("Turn off", "Couper") : L.T("Turn on", "Allumer");
+        int powerW = Math.Max(P(92), Math.Max(DarkButton.NeededWidth(L.T("Turn off", "Couper"), Theme.GPower, 12, 14, S),
+                                              DarkButton.NeededWidth(L.T("Turn on", "Allumer"), Theme.GPower, 12, 14, S))); // meme largeur sur toutes les cartes
+        int starW = Math.Max(P(104), DarkButton.NeededWidth(starText, Theme.GStarFill, 12, 14, S));
+        int powerX = w - P(10) - powerW, starX = powerX - P(6) - starW, hzX = starX - P(6) - P(152);
+
         string sub = !m.Active ? L.T("Off", "Éteint") : m.Primary ? L.T("Main display", "Écran principal") : L.T("On", "Allumé");
         if (isHere) sub += L.T(" · here", " · ici");
 
@@ -349,7 +395,7 @@ public class PopupForm : DarkForm
             TextRenderer.DrawText(g, Theme.GMonitor, gf, new Point(P(12), (h - P(24)) / 2), m.Active ? Theme.Text : Theme.TextDisabled, TextFormatFlags.NoPadding);
             using var nf = Theme.UiFont(14 * S, FontStyle.Bold);
             using var sf = Theme.UiFont(12 * S);
-            int tx = P(50), tw = w - P(50) - P(374);
+            int tx = P(50), tw = hzX - tx - P(4);
             TextRenderer.DrawText(g, m.Name, nf, new Rectangle(tx, P(13), tw, P(20)), m.Active ? Theme.Text : Theme.TextDim,
                 TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
             TextRenderer.DrawText(g, sub, sf, new Rectangle(tx, P(35), tw, P(18)), isHere ? Color.FromArgb(140, 175, 240) : Theme.TextDim,
@@ -363,15 +409,15 @@ public class PopupForm : DarkForm
             {
                 S = S, Text = $"{m.Bounds.Width}×{m.Bounds.Height}", SubText = m.RefreshText, Glyph = "",
                 TextSize = 12, GlyphSize = 10, Kind = ButtonKind.Ghost,
-                Location = new Point(w - P(370), by), Size = new Size(P(152), bh),
+                Location = new Point(hzX, by), Size = new Size(P(152), bh),
             };
             hz.Click += (_, _) => app.ShowModeMenu(m, hz, new Point(0, hz.Height));
             card.Controls.Add(hz);
         }
         var star = new DarkButton
         {
-            S = S, Text = L.T("Main", "Principal"), Glyph = m.Primary ? Theme.GStarFill : Theme.GStar, Selected = m.Primary, TextSize = 12, GlyphSize = 14,
-            Kind = ButtonKind.Ghost, Location = new Point(w - P(212), by), Size = new Size(P(104), bh),
+            S = S, Text = starText, Glyph = m.Primary ? Theme.GStarFill : Theme.GStar, Selected = m.Primary, TextSize = 12, GlyphSize = 14,
+            Kind = ButtonKind.Ghost, Location = new Point(starX, by), Size = new Size(starW, bh),
             Enabled = m.Active && !m.Primary,
         };
         if (m.Primary) star.Enabled = true; // affichage "selectionne" sans action
@@ -380,9 +426,9 @@ public class PopupForm : DarkForm
 
         var power = new DarkButton
         {
-            S = S, Text = m.Active ? L.T("Turn off", "Couper") : L.T("Turn on", "Allumer"), Glyph = Theme.GPower, TextSize = 12, GlyphSize = 14,
+            S = S, Text = powerText, Glyph = Theme.GPower, TextSize = 12, GlyphSize = 14,
             Kind = m.Active ? ButtonKind.Danger : ButtonKind.Accent,
-            Location = new Point(w - P(102), by), Size = new Size(P(92), bh),
+            Location = new Point(powerX, by), Size = new Size(powerW, bh),
             Enabled = !m.Active || activeCount > 1,
         };
         power.Click += (_, _) => app.ToggleMonitor(m, anchor);
@@ -415,7 +461,12 @@ public class PopupForm : DarkForm
         {
             Location = new Point(pad - P(2), y - P(4)), Size = new Size(width, P(24)),
         };
-        h.Click += (_, _) => BeginInvoke(() => ToggleSection(key));
+        // clic gauche : replier / deplier ; clic droit : deplacer ou masquer la section
+        h.MouseUp += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && h.ClientRectangle.Contains(e.Location)) BeginInvoke(() => ToggleSection(key));
+            else if (e.Button == MouseButtons.Right) app.ShowSectionMenu(key, h, e.Location);
+        };
         Controls.Add(h);
         return y + (collapsed ? P(30) : P(24));
     }

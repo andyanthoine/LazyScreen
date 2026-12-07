@@ -144,6 +144,20 @@ public class DarkButton : Control
     protected override void OnMouseUp(MouseEventArgs e) { pressed = false; Invalidate(); base.OnMouseUp(e); }
     protected override void OnEnabledChanged(EventArgs e) { Cursor = Enabled ? Cursors.Hand : Cursors.Default; Invalidate(); base.OnEnabledChanged(e); }
 
+    /// <summary>Largeur qu'il faut a un bouton (icone + texte en gras + marges) pour que son texte ne soit jamais coupe.</summary>
+    public static int NeededWidth(string text, string glyph, float textSize, float glyphSize, float s)
+    {
+        int pad = (int)(12 * s), w = 2 * pad;
+        if (!string.IsNullOrEmpty(glyph))
+        {
+            using var f = Theme.IconFont(glyphSize * s);
+            w += TextRenderer.MeasureText(glyph, f, Size.Empty, TextFormatFlags.NoPadding).Width + (int)(8 * s);
+        }
+        using var tf = Theme.UiFont(textSize * s, FontStyle.Bold);
+        w += TextRenderer.MeasureText(text ?? "", tf, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + (int)(2 * s);
+        return w;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;

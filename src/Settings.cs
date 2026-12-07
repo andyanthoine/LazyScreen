@@ -49,6 +49,11 @@ public class Settings
     public int ConfirmDelay => ConfirmSeconds > 0 ? ConfirmSeconds : (LastConfirmSeconds > 0 ? LastConfirmSeconds : 15);
     /// <summary>Demander aussi "Garder cette configuration ?" sur le telephone apres une action risquee.</summary>
     public bool RemoteConfirm { get; set; }
+    /// <summary>Verifier chaque jour sur GitHub si une nouvelle version existe (active par defaut).</summary>
+    public bool CheckUpdates { get; set; } = true;
+    public DateTime? LastUpdateCheck { get; set; }
+    /// <summary>Derniere version deja annoncee par une notification (pour ne pas la repeter).</summary>
+    public string NotifiedVersion { get; set; }
     public bool RemotePcPower { get; set; } // verrouiller, veille, redemarrer, eteindre depuis le telephone (desactive par defaut)
 
     /// <summary>Telecommande depuis un telephone (desactivee par defaut).</summary>
@@ -69,6 +74,55 @@ public class Settings
     public List<string> CollapsedSections { get; set; } = new();
     /// <summary>Sections masquees, dans la fenetre et sur le telephone ("profiles", "screens", "sound", "power", "windows").</summary>
     public List<string> HiddenSections { get; set; } = new();
+    /// <summary>Ordre des sections choisi par l'utilisateur, dans la fenetre et sur le telephone.</summary>
+    public List<string> SectionOrder { get; set; } = new();
+
+    public static readonly string[] AllSections = { "profiles", "screens", "sound", "power", "windows" };
+
+    /// <summary>Toutes les sections, dans l'ordre choisi (les sections inconnues ou manquantes sont completees dans l'ordre par defaut).</summary>
+    public List<string> OrderedSections() => Ordered(SectionOrder, AllSections);
+
+    /// <summary>Deplace une section : "up", "down", "top" ou "bottom". Renvoie false si elle ne bouge pas.</summary>
+    public bool MoveSection(string key, string how)
+    {
+        if (!Move(OrderedSections(), key, how, out var r)) return false;
+        SectionOrder = r;
+        return true;
+    }
+
+    // ---- rubriques de la fenetre des reglages : repliables et deplacables, comme les sections de la fenetre principale
+    public static readonly string[] AllSettingsSections = { "general", "sections", "safety", "remote", "support" };
+    public List<string> SettingsOrder { get; set; } = new();
+    public List<string> SettingsCollapsed { get; set; } = new();
+
+    public List<string> OrderedSettingsSections() => Ordered(SettingsOrder, AllSettingsSections);
+
+    public bool MoveSettingsSection(string key, string how)
+    {
+        if (!Move(OrderedSettingsSections(), key, how, out var r)) return false;
+        SettingsOrder = r;
+        return true;
+    }
+
+    static List<string> Ordered(List<string> saved, string[] all)
+    {
+        var r = (saved ?? new()).Where(k => all.Contains(k)).Distinct().ToList();
+        r.AddRange(all.Where(k => !r.Contains(k)));
+        return r;
+    }
+
+    static bool Move(List<string> r, string key, string how, out List<string> result)
+    {
+        result = r;
+        int i = r.IndexOf(key);
+        if (i < 0) return false;
+        int j = how switch { "up" => i - 1, "down" => i + 1, "top" => 0, "bottom" => r.Count - 1, _ => i };
+        j = Math.Max(0, Math.Min(r.Count - 1, j));
+        if (j == i) return false;
+        r.RemoveAt(i);
+        r.Insert(j, key);
+        return true;
+    }
 
     static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LazyScreen");
     static readonly string FilePath = Path.Combine(Dir, "settings.json");

@@ -1,4 +1,4 @@
-﻿namespace LazyScreen;
+namespace LazyScreen;
 
 /// <summary>
 /// Le "cerveau" de l'appli : reste en arriere-plan (icone pres de l'horloge),
@@ -40,6 +40,15 @@ public class App : ApplicationContext
         cornerTimer = new System.Windows.Forms.Timer { Interval = 80 };
         cornerTimer.Tick += (_, _) => CheckHotCorner();
         cornerTimer.Start();
+
+        // mises a jour : premiere verification 30 s apres le demarrage, puis une fois par jour
+        updateTimer = new System.Windows.Forms.Timer { Interval = 30000 };
+        updateTimer.Tick += (_, _) => { updateTimer.Interval = 3600000; Updater.CleanupOld(); _ = AutoCheckUpdates(); };
+        updateTimer.Start();
+        Updater.CleanupOld();
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("--updated", StringComparison.OrdinalIgnoreCase)))
+            invoker.BeginInvoke(() => tray.ShowBalloonTip(5000, "LazyScreen",
+                L.F("LazyScreen was updated to version {0}.", "LazyScreen a été mise à jour en version {0}.", Updater.Current.ToString(3)), ToolTipIcon.Info));
 
         // une fois toutes les fenetres fermees, on rend a Windows la memoire qu'elles utilisaient
         trimTimer = new System.Windows.Forms.Timer { Interval = 5000 };
@@ -617,20 +626,20 @@ public class App : ApplicationContext
             PowerSettings power = null;
             try { power = PowerManager.Capture(); } catch { }
 
-            string def = active.Count == 1 ? L.T($"Only {active[0].Name}", $"Seulement {active[0].Name}")
+            string def = active.Count == 1 ? L.F("Only {0}", "Seulement {0}", active[0].Name)
                 : active.Count == monitors.Count ? L.T("All screens", "Tous les écrans")
-                : L.T($"Profile {Settings.Profiles.Count + 1}", $"Profil {Settings.Profiles.Count + 1}");
+                : L.F("Profile {0}", "Profil {0}", Settings.Profiles.Count + 1);
             var r = DarkDialog.AskText(at, L.T("New profile", "Nouveau profil"),
                 L.T("Screens on: ", "Écrans allumés : ") + string.Join(", ", active.Select(m => m.Name)) +
                 "\n" + L.T("Main display: ", "Écran principal : ") + monitors.FirstOrDefault(m => m.Primary)?.Name,
-                def, audio != null ? L.T($"Include the sound output ({audio.Name})", $"Inclure la sortie son ({audio.Name})") : null, true,
-                power != null ? L.T($"Include power settings ({PowerManager.Describe(power)})", $"Inclure l'énergie ({PowerManager.Describe(power)})") : null, false);
+                def, audio != null ? L.F("Include the sound output ({0})", "Inclure la sortie son ({0})", audio.Name) : null, true,
+                power != null ? L.F("Include power settings ({0})", "Inclure l'énergie ({0})", PowerManager.Describe(power)) : null, false);
             if (r.Result != "ok" || string.IsNullOrWhiteSpace(r.Input)) return;
 
             string name = r.Input.Trim();
             var existing = Settings.Profiles.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (existing != null && !DarkDialog.Ask(at, L.T("Replace this profile?", "Remplacer ce profil ?"),
-                    L.T($"A profile named \"{existing.Name}\" already exists. It will be replaced by the current setup.", $"Le profil « {existing.Name} » existe déjà. Il sera remplacé par la configuration actuelle."), L.T("Replace", "Remplacer")))
+                    L.F("A profile named \"{0}\" already exists. It will be replaced by the current setup.", "Le profil « {0} » existe déjà. Il sera remplacé par la configuration actuelle.", existing.Name), L.T("Replace", "Remplacer")))
                 return;
 
             var prof = new Profile { Name = name };
@@ -685,7 +694,7 @@ public class App : ApplicationContext
         menu.Items.Add(L.T("Replace with current setup", "Remplacer par la configuration actuelle"), null, (_, _) => invoker.BeginInvoke(() => WithDialog(pos =>
         {
             if (!DarkDialog.Ask(pos, L.T("Replace this profile?", "Remplacer ce profil ?"),
-                    L.T($"\"{p.Name}\" will take the current screens, layout, resolutions and main display. Its sound and power settings do not change.", $"« {p.Name} » prendra les écrans, la disposition, les définitions et l'écran principal actuels. Le son et l'énergie du profil ne changent pas."),
+                    L.F("\"{0}\" will take the current screens, layout, resolutions and main display. Its sound and power settings do not change.", "« {0} » prendra les écrans, la disposition, les définitions et l'écran principal actuels. Le son et l'énergie du profil ne changent pas.", p.Name),
                     L.T("Replace", "Remplacer"))) return;
             var audioId = p.AudioId; var audioName = p.AudioName;
             CaptureInto(p, null);
@@ -700,7 +709,7 @@ public class App : ApplicationContext
             string newName = r.Input.Trim();
             if (newName == p.Name) return;
             if (Settings.Profiles.Any(x => x != p && x.Name.Equals(newName, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException(L.T($"A profile named \"{newName}\" already exists.", $"Un profil « {newName} » existe déjà."));
+                throw new InvalidOperationException(L.F("A profile named \"{0}\" already exists.", "Un profil « {0} » existe déjà.", newName));
             // le raccourci bureau eventuel suit le nouveau nom
             string oldLnk = ShortcutPath(p.Name);
             bool hadShortcut = File.Exists(oldLnk);
@@ -711,7 +720,7 @@ public class App : ApplicationContext
                 try
                 {
                     File.Delete(oldLnk);
-                    Settings.CreateDesktopShortcut($"{p.Name} (LazyScreen)", $"--profile \"{p.Name}\"", L.T($"Applies the {p.Name} profile", $"Applique le profil {p.Name}"));
+                    Settings.CreateDesktopShortcut($"{p.Name} (LazyScreen)", $"--profile \"{p.Name}\"", L.F("Applies the {0} profile", "Applique le profil {0}", p.Name));
                 }
                 catch { }
             }
@@ -763,7 +772,7 @@ public class App : ApplicationContext
         {
             try
             {
-                Settings.CreateDesktopShortcut($"{p.Name} (LazyScreen)", $"--profile \"{p.Name}\"", L.T($"Applies the {p.Name} profile", $"Applique le profil {p.Name}"));
+                Settings.CreateDesktopShortcut($"{p.Name} (LazyScreen)", $"--profile \"{p.Name}\"", L.F("Applies the {0} profile", "Applique le profil {0}", p.Name));
             }
             catch (Exception ex) { KeepPopupOpen = true; DarkDialog.Error(Native.CursorPos(), ex); KeepPopupOpen = false; }
         });
@@ -772,7 +781,7 @@ public class App : ApplicationContext
         {
             var pos = Native.CursorPos();
             KeepPopupOpen = true;
-            bool ok = DarkDialog.Ask(pos, L.T("Delete?", "Supprimer ?"), L.T($"The \"{p.Name}\" profile will be deleted.", $"Le profil « {p.Name} » sera supprimé."), L.T("Delete", "Supprimer"));
+            bool ok = DarkDialog.Ask(pos, L.T("Delete?", "Supprimer ?"), L.F("The \"{0}\" profile will be deleted.", "Le profil « {0} » sera supprimé.", p.Name), L.T("Delete", "Supprimer"));
             KeepPopupOpen = false;
             if (!ok) { ShowPopup(pos); return; }
             Settings.Profiles.Remove(p);
@@ -895,6 +904,124 @@ public class App : ApplicationContext
         menu.Show(Native.CursorPos());
     }
 
+    /// <summary>Clic droit sur le titre d'une section : la deplacer ou la masquer.</summary>
+    public void ShowSectionMenu(string key, Control owner, Point at)
+    {
+        var order = Settings.OrderedSections();
+        int i = order.IndexOf(key), last = order.Count - 1;
+        var menu = DarkMenuRenderer.CreateMenu(Theme.ScaleAt(Native.CursorPos()));
+        void Move(string how) { if (Settings.MoveSection(key, how)) { Settings.Save(); RefreshPopup(); } }
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move up", "Monter"), null, (_, _) => Move("up")) { Enabled = i > 0 });
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move down", "Descendre"), null, (_, _) => Move("down")) { Enabled = i < last });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move to the top", "Tout en haut"), null, (_, _) => Move("top")) { Enabled = i > 0 });
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move to the bottom", "Tout en bas"), null, (_, _) => Move("bottom")) { Enabled = i < last });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(L.T("Hide this section", "Masquer cette section"), null, (_, _) =>
+        {
+            if (!Settings.HiddenSections.Contains(key)) Settings.HiddenSections.Add(key);
+            Settings.Save();
+            RefreshPopup();
+        });
+        ShowMenu(menu, owner, at);
+    }
+
+    // ------------------------------------------------------------------ mises a jour
+
+    readonly System.Windows.Forms.Timer updateTimer;
+    /// <summary>Version plus recente trouvee sur GitHub (null si a jour ou pas encore verifie).</summary>
+    public UpdateInfo AvailableUpdate { get; private set; }
+    public bool Updating { get; private set; }
+    /// <summary>Pour les captures d'ecran (--render) : simule une mise a jour disponible, en memoire seulement.</summary>
+    public void DemoUpdate(UpdateInfo u) => AvailableUpdate = u;
+    public string RestartPath { get; private set; }
+    public bool UpdatedRestart { get; private set; }
+    /// <summary>Resultat de la derniere verification, pour les reglages.</summary>
+    public string UpdateStatus { get; private set; }
+
+    async Task AutoCheckUpdates()
+    {
+        if (!Settings.CheckUpdates || Updating) return;
+        if (Settings.LastUpdateCheck is DateTime last && DateTime.Now - last < TimeSpan.FromHours(23)) return;
+        await CheckForUpdatesAsync(manual: false);
+    }
+
+    /// <summary>Demande a GitHub la derniere version. manual = clic sur "Verifier maintenant" (pas de notification).</summary>
+    public async Task<UpdateInfo> CheckForUpdatesAsync(bool manual)
+    {
+        try
+        {
+            var u = await Updater.CheckAsync();
+            Settings.LastUpdateCheck = DateTime.Now;
+            AvailableUpdate = u;
+            UpdateStatus = u == null
+                ? L.F("Version {0} · up to date", "Version {0} · à jour", Updater.Current.ToString(3))
+                : L.F("Version {0} available", "Version {0} disponible", u.Version.ToString(3));
+            if (u != null && !manual && Settings.NotifiedVersion != u.Tag)
+            {
+                Settings.NotifiedVersion = u.Tag;
+                tray.ShowBalloonTip(8000, L.T("Update available", "Mise à jour disponible"),
+                    L.F("LazyScreen {0} is available. Open LazyScreen to update it in one click.",
+                        "LazyScreen {0} est disponible. Ouvrez LazyScreen pour la mettre à jour en un clic.", u.Version.ToString(3)), ToolTipIcon.Info);
+            }
+            Settings.Save();
+            if (u != null) RefreshPopup();
+            return u;
+        }
+        catch (Exception ex)
+        {
+            Settings.LogLine("Verification des mises a jour impossible : " + ex.Message);
+            UpdateStatus = L.T("Could not reach GitHub", "GitHub injoignable");
+            if (manual) throw;
+            return null;
+        }
+    }
+
+    /// <summary>Bouton "Mettre a jour" : telecharge, verifie, remplace l'exe et redemarre LazyScreen.</summary>
+    public async void StartUpdate(Point near)
+    {
+        var u = AvailableUpdate;
+        if (u == null || Updating) return;
+        if (!Updater.CanSelfUpdate(u)) { OpenUrl(u.PageUrl ?? Updater.ReleasesPage); return; }
+
+        bool go;
+        KeepPopupOpen = true;
+        try
+        {
+            go = DarkDialog.Ask(near, L.F("Update to version {0}?", "Mettre à jour en version {0} ?", u.Version.ToString(3)),
+                L.T("LazyScreen downloads the new version from GitHub, checks it, then restarts. Your settings and profiles are kept.",
+                    "LazyScreen télécharge la nouvelle version sur GitHub, la vérifie, puis redémarre. Vos réglages et profils sont conservés."),
+                L.T("Update", "Mettre à jour"));
+        }
+        finally { KeepPopupOpen = false; }
+        if (!go) return;
+
+        Updating = true;
+        string exe = Updater.ExePath;
+        var progress = new Progress<int>(p =>
+        {
+            tray.Text = L.F("LazyScreen – downloading the update… {0} %", "LazyScreen – téléchargement de la mise à jour… {0} %", p);
+            if (popup != null && !popup.IsDisposed) popup.ShowUpdateProgress(p);
+        });
+        RefreshPopup();
+        try
+        {
+            await Updater.InstallAsync(u, progress);
+            RestartPath = exe;
+            UpdatedRestart = true;
+            RestartRequested = true;
+            ExitThread();
+        }
+        catch (Exception ex)
+        {
+            Updating = false;
+            tray.Text = L.T("LazyScreen – click to open", "LazyScreen – clic pour ouvrir");
+            Settings.LogError("mise a jour", ex);
+            RefreshPopup();
+            DarkDialog.Error(near, ex, L.T("The update failed, nothing was changed. ", "La mise à jour a échoué, rien n'a été modifié. "));
+        }
+    }
+
     void ShowMenu(ContextMenuStrip menu, Control owner, Point at)
     {
         KeepPopupOpen = true;
@@ -934,8 +1061,7 @@ public class App : ApplicationContext
         try
         {
             return DarkDialog.Ask(pos, L.T("Connect this phone?", "Connecter ce téléphone ?"),
-                L.T($"\"{name}\" ({ip}) wants to control LazyScreen.\nOnly allow it if this is your phone and you just scanned the QR code.",
-                    $"« {name} » ({ip}) veut piloter LazyScreen.\nN'acceptez que si c'est votre téléphone et que vous venez de scanner le QR code."),
+                L.F("\"{0}\" ({1}) wants to control LazyScreen.\nOnly allow it if this is your phone and you just scanned the QR code.", "« {0} » ({1}) veut piloter LazyScreen.\nN'acceptez que si c'est votre téléphone et que vous venez de scanner le QR code.", name, ip),
                 L.T("Allow", "Autoriser"), L.T("Refuse", "Refuser"));
         }
         finally { KeepPopupOpen = false; }
@@ -980,7 +1106,7 @@ public class App : ApplicationContext
         return new
         {
             error,
-            lang = L.Fr ? "fr" : "en",
+            lang = L.Lang,
             pc = Environment.MachineName,
             monitors = mons.Select(m => new
             {
@@ -995,6 +1121,7 @@ public class App : ApplicationContext
             audio = audio.Select(a => new { id = a.Id, name = a.Name, on = a.IsDefault }),
             power,
             hidden = Settings.HiddenSections,
+            order = Settings.OrderedSections(),
             pending = remoteSnap == null ? null : new { seconds = Math.Max(0, (int)Math.Ceiling((remoteDeadline - DateTime.Now).TotalSeconds)) },
             pcPower = !Settings.RemotePcPower ? null : new
             {
@@ -1208,6 +1335,7 @@ public class App : ApplicationContext
         tray.Dispose();
         cornerTimer.Stop();
         trimTimer.Stop();
+        updateTimer.Stop();
         base.ExitThreadCore();
     }
 }

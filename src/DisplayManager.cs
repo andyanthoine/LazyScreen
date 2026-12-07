@@ -136,7 +136,7 @@ public static class DisplayManager
         for (int i = 0; i < ordered.Count; i++)
         {
             ordered[i].Number = i + 1;
-            if (string.IsNullOrWhiteSpace(ordered[i].Name)) ordered[i].Name = L.T($"Screen {i + 1}", $"Écran {i + 1}");
+            if (string.IsNullOrWhiteSpace(ordered[i].Name)) ordered[i].Name = L.F("Screen {0}", "Écran {0}", i + 1);
         }
         if (!suppressRemember) RememberPositions(ordered);
         return ordered;
@@ -173,7 +173,7 @@ public static class DisplayManager
         {
             // Dernier recours : tout rallumer en mode etendu
             SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_TOPOLOGY_EXTEND);
-            throw new InvalidOperationException(L.T($"Could not restore the exact settings (error {err}). All screens were turned back on.", $"Impossible de restaurer exactement la configuration (erreur {err}). Tous les écrans ont été rallumés."));
+            throw new InvalidOperationException(L.F("Could not restore the exact settings (error {0}). All screens were turned back on.", "Impossible de restaurer exactement la configuration (erreur {0}). Tous les écrans ont été rallumés.", err));
         }
     }
 
@@ -220,7 +220,7 @@ public static class DisplayManager
             {
                 // Plan B : mode "Etendre" de Windows
                 int err = SetDisplayConfig(0, null, 0, null, SDC_APPLY | SDC_TOPOLOGY_EXTEND);
-                if (err != ERROR_SUCCESS) throw new InvalidOperationException(L.T($"Could not turn the screen on (error {err}).", $"Impossible d'allumer l'écran (erreur {err})."));
+                if (err != ERROR_SUCCESS) throw new InvalidOperationException(L.F("Could not turn the screen on (error {0}).", "Impossible d'allumer l'écran (erreur {0}).", err));
             }
             Thread.Sleep(400);
             monitors = GetMonitors();
@@ -377,7 +377,7 @@ public static class DisplayManager
     public static void ChangeMode(string key, int width, int height, int hz)
     {
         if (!SetModeForKey(key, width, height, hz))
-            throw new InvalidOperationException(L.T($"Windows refused {width}×{height} at {hz} Hz.", $"Windows a refusé le mode {width}×{height} à {hz} Hz."));
+            throw new InvalidOperationException(L.F("Windows refused {0}×{1} at {2} Hz.", "Windows a refusé le mode {0}×{1} à {2} Hz.", width, height, hz));
         Thread.Sleep(300);
         var (paths, cur) = Query(QDC_ONLY_ACTIVE_PATHS);
         int primaryIdx = Enumerable.Range(0, cur.Length).FirstOrDefault(i =>
@@ -638,6 +638,6 @@ public static class DisplayManager
     static void Apply(DISPLAYCONFIG_PATH_INFO[] paths, DISPLAYCONFIG_MODE_INFO[] modes)
     {
         int err = SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, ApplyFlags);
-        if (err != ERROR_SUCCESS) throw new InvalidOperationException(L.T($"Windows refused these settings (error {err}).", $"Windows a refusé la configuration (erreur {err})."));
+        if (err != ERROR_SUCCESS) throw new InvalidOperationException(L.F("Windows refused these settings (error {0}).", "Windows a refusé la configuration (erreur {0}).", err));
     }
 }

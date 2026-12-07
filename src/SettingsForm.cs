@@ -18,9 +18,21 @@ public class SettingsForm : DarkForm
         Rebuild();
     }
 
+    /// <summary>
+    /// Reconstruit la fenetre a la taille normale de l'ecran, puis la reduit seulement si elle ne tient pas en hauteur :
+    /// replier des rubriques la fait donc retrouver une taille plus grande, comme la fenetre principale.
+    /// </summary>
     public void Rebuild()
     {
-        S = scaleOverride ?? Theme.ScaleAt(near);
+        scaleOverride = null;
+        BuildContent();
+    }
+
+    void BuildContent()
+    {
+        var at = placed ? new Point(Left + Width / 2, Top + Height / 2) : near;
+        S = scaleOverride ?? Theme.ScaleAt(at);
+        if (S <= 0.1f) S = 1f;
         Text = L.T("LazyScreen – Settings", "LazyScreen – Réglages");
         SuspendLayout();
         foreach (Control c in Controls.Cast<Control>().ToList()) c.Dispose();
@@ -42,203 +54,286 @@ public class SettingsForm : DarkForm
         Controls.Add(close);
         y += P(48);
 
-        // ---- general
-        y = Section(L.T("GENERAL", "GÉNÉRAL"), y, pad);
-        AddLabel(L.T("Language", "Langue"), Theme.UiFont(14 * S), Theme.Text, pad + P(4), y + P(11));
-        int lw = P(130), lx = pad + inner - 2 * lw - gap;
-        foreach (var (code, label, i) in new[] { ("en", "English", 0), ("fr", "Français", 1) })
+        // ---- rubriques, dans l'ordre choisi ; clic sur un titre = replier, clic droit = deplacer
+        foreach (var part in st.OrderedSettingsSections())
         {
-            bool on = (code == "fr") == L.Fr;
-            var b = new DarkButton
+            switch (part)
             {
-                S = S, Text = label, Selected = on, Centered = true, TextSize = 13,
-                Location = new Point(lx + i * (lw + gap), y), Size = new Size(lw, P(40)),
-            };
-            if (!on) b.Click += (_, _) => { app.SetLanguage(code); Rebuild(); };
-            Controls.Add(b);
-        }
-        y += P(40) + gap + P(4);
-
-        y = Check(L.T("Start with Windows", "Lancer avec Windows"),
-                  L.T("The tray icon, hot corner and rescue gesture are always ready.", "L'icône près de l'horloge, le coin actif et le geste de secours sont toujours prêts."),
-                  Settings.StartWithWindows, v => { try { Settings.StartWithWindows = v; } catch { } }, pad, y, inner);
-        string hc = Secs(st.HotCornerDelayMs);
-        y = Check(L.T("Hot corner", "Coin actif"),
-                  L.T($"Keep the mouse in the top-left corner of a screen for {hc} s to open LazyScreen.",
-                      $"Gardez la souris {hc} s dans le coin haut-gauche d'un écran pour ouvrir LazyScreen."),
-                  st.HotCorner, v => { st.HotCorner = v; st.Save(); Rebuild(); }, pad, y, inner);
-        y = DelayRow(L.T("Open after", "Ouvrir après"), new[] { 300, 500, 1000, 2000, 3000, 5000, 10000 },
-                     st.HotCornerDelayMs, v => { st.HotCornerDelayMs = v; st.Save(); Rebuild(); }, pad, y, inner, st.HotCorner);
-
-        string rg = Secs(st.RescueDelayMs);
-        y = Check(L.T("Rescue gesture", "Geste de secours"),
-                  L.T($"Keep the mouse in that corner for {rg} s to turn every screen back on.",
-                      $"Gardez la souris {rg} s dans ce coin pour rallumer tous les écrans.") +
-                  (st.RescueDelayMs != st.RescueGestureMs ? L.T(" (always at least 1 s after the hot corner)", " (toujours au moins 1 s après le coin actif)") : ""),
-                  st.EmergencyGesture, v => { st.EmergencyGesture = v; st.Save(); Rebuild(); }, pad, y, inner);
-        y = DelayRow(L.T("Rescue after", "Secours après"), new[] { 2000, 3000, 5000, 10000, 15000, 20000, 30000 },
-                     st.RescueGestureMs, v => { st.RescueGestureMs = v; st.Save(); Rebuild(); }, pad, y, inner, st.EmergencyGesture);
-        var desk = new DarkButton
-        {
-            S = S, Text = L.T("Create the desktop icon", "Créer l'icône sur le bureau"), Glyph = Theme.GPin, Kind = ButtonKind.Ghost, TextSize = 13,
-            Location = new Point(pad, y), Size = new Size(inner, P(42)),
-        };
-        desk.Click += (_, _) =>
-        {
-            try
+                case "general":
+                {
+                    if (Header("general", L.T("GENERAL", "GÉNÉRAL"), L.LangName, ref y, pad, inner)) break;
+            AddLabel(L.T("Language", "Langue"), Theme.UiFont(14 * S), Theme.Text, pad + P(4), y);
+            y += P(26);
+            int perRow = 4, lw = (inner - gap * (perRow - 1)) / perRow;
+            for (int li = 0; li < L.Languages.Length; li++)
             {
-                Settings.CreateDesktopShortcut("LazyScreen", "", L.T("Switch screens easily", "Changer d'écran facilement"));
-                desk.Text = L.T("Desktop icon created ✓", "Icône créée sur le bureau ✓");
-                desk.Invalidate();
+                var (code, label) = L.Languages[li];
+                bool on = code == L.Lang;
+                var b = new DarkButton
+                {
+                    S = S, Text = label, Selected = on, Centered = true, TextSize = 12.5f,
+                    Location = new Point(pad + li % perRow * (lw + gap), y + li / perRow * (P(38) + P(6))), Size = new Size(lw, P(38)),
+                };
+                if (!on) b.Click += (_, _) => { app.SetLanguage(code); Rebuild(); };
+                Controls.Add(b);
             }
-            catch { }
-        };
-        Controls.Add(desk);
-        y += P(42) + P(18);
+            y += (L.Languages.Length + perRow - 1) / perRow * (P(38) + P(6)) + P(8);
 
-        // ---- sections affichees
-        y = Section(L.T("SECTIONS SHOWN", "SECTIONS AFFICHÉES"), y, pad);
-        var secs = new[] { ("profiles", L.T("Profiles", "Profils")), ("screens", L.T("Screens", "Écrans")), ("sound", L.T("Sound", "Son")),
-                           ("power", L.T("Power", "Énergie")), ("windows", L.T("Windows", "Fenêtres")) };
-        int sw = (inner - gap * (secs.Length - 1)) / secs.Length;
-        for (int i = 0; i < secs.Length; i++)
-        {
-            var (key, label) = secs[i];
-            bool shown = !st.HiddenSections.Contains(key);
-            var b = new DarkButton
-            {
-                S = S, Text = label, Selected = shown, Centered = true, TextSize = 12.5f,
-                Location = new Point(pad + i * (sw + gap), y), Size = new Size(sw, P(40)),
-            };
-            b.Click += (_, _) =>
-            {
-                if (shown) st.HiddenSections.Add(key); else st.HiddenSections.Remove(key);
-                st.Save();
-                app.RefreshPopup();
-                Rebuild();
-            };
-            Controls.Add(b);
-        }
-        y += P(40) + P(6);
-        AddLabel(L.T("Highlighted = shown. Click to show or hide a section, in this window and on the phone.", "En bleu = affichée. Cliquez pour afficher ou masquer une section, dans la fenêtre et sur le téléphone."),
-                 Theme.UiFont(12 * S), Theme.TextDim, pad + P(4), y, inner, P(20));
-        y += P(20) + P(18);
+            y = Check(L.T("Start with Windows", "Lancer avec Windows"),
+                      L.T("The tray icon, hot corner and rescue gesture are always ready.", "L'icône près de l'horloge, le coin actif et le geste de secours sont toujours prêts."),
+                      Settings.StartWithWindows, v => { try { Settings.StartWithWindows = v; } catch { } }, pad, y, inner);
+            string hc = Secs(st.HotCornerDelayMs);
+            y = Check(L.T("Hot corner", "Coin actif"),
+                      L.F("Keep the mouse in the top-left corner of a screen for {0} s to open LazyScreen.", "Gardez la souris {0} s dans le coin haut-gauche d'un écran pour ouvrir LazyScreen.", hc),
+                      st.HotCorner, v => { st.HotCorner = v; st.Save(); Rebuild(); }, pad, y, inner);
+            y = DelayRow(L.T("Open after", "Ouvrir après"), new[] { 300, 500, 1000, 2000, 3000, 5000, 10000 },
+                         st.HotCornerDelayMs, v => { st.HotCornerDelayMs = v; st.Save(); Rebuild(); }, pad, y, inner, st.HotCorner);
 
-        // ---- securite
-        y = Section(L.T("SAFETY", "SÉCURITÉ"), y, pad);
-        y = Check(L.T("Ask \"Keep these settings?\" after risky changes", "Demander « Garder cette configuration ? » après un changement risqué"),
-                  L.T("Turning a screen off, applying a profile or changing the resolution. Without an answer, the previous setup comes back.",
-                      "Couper un écran, appliquer un profil, changer la définition. Sans réponse, l'ancienne configuration revient."),
-                  st.ConfirmSeconds > 0, v =>
-                  {
-                      if (v) st.ConfirmSeconds = st.LastConfirmSeconds > 0 ? st.LastConfirmSeconds : 15;
-                      else { if (st.ConfirmSeconds > 0) st.LastConfirmSeconds = st.ConfirmSeconds; st.ConfirmSeconds = 0; }
-                      st.Save();
-                      Rebuild();
-                  }, pad, y, inner);
-
-        AddLabel(L.T("Go back after", "Retour après"), Theme.UiFont(13.5f * S), Theme.TextDim, pad + P(4), y + P(10));
-        var delays = new[] { 5, 10, 15, 20, 30, 60 };
-        int dx = pad + P(130), dw = (inner - P(130) - gap * (delays.Length - 1)) / delays.Length;
-        for (int i = 0; i < delays.Length; i++)
-        {
-            int sec = delays[i];
-            bool on = st.ConfirmDelay == sec;
-            var b = new DarkButton
+            string rg = Secs(st.RescueDelayMs);
+            y = Check(L.T("Rescue gesture", "Geste de secours"),
+                      L.F("Keep the mouse in that corner for {0} s to turn every screen back on.", "Gardez la souris {0} s dans ce coin pour rallumer tous les écrans.", rg) +
+                      (st.RescueDelayMs != st.RescueGestureMs ? L.T(" (always at least 1 s after the hot corner)", " (toujours au moins 1 s après le coin actif)") : ""),
+                      st.EmergencyGesture, v => { st.EmergencyGesture = v; st.Save(); Rebuild(); }, pad, y, inner);
+            y = DelayRow(L.T("Rescue after", "Secours après"), new[] { 2000, 3000, 5000, 10000, 15000, 20000, 30000 },
+                         st.RescueGestureMs, v => { st.RescueGestureMs = v; st.Save(); Rebuild(); }, pad, y, inner, st.EmergencyGesture);
+            var desk = new DarkButton
             {
-                S = S, Text = $"{sec} s", Selected = on, Centered = true, TextSize = 12.5f,
-                Location = new Point(dx + i * (dw + gap), y), Size = new Size(dw, P(38)),
+                S = S, Text = L.T("Create the desktop icon", "Créer l'icône sur le bureau"), Glyph = Theme.GPin, Kind = ButtonKind.Ghost, TextSize = 13,
+                Location = new Point(pad, y), Size = new Size(inner, P(42)),
             };
-            b.Click += (_, _) =>
+            desk.Click += (_, _) =>
             {
-                st.LastConfirmSeconds = sec;
-                if (st.ConfirmSeconds > 0) st.ConfirmSeconds = sec;
-                st.Save();
-                Rebuild();
+                try
+                {
+                    Settings.CreateDesktopShortcut("LazyScreen", "", L.T("Switch screens easily", "Changer d'écran facilement"));
+                    desk.Text = L.T("Desktop icon created ✓", "Icône créée sur le bureau ✓");
+                    desk.Invalidate();
+                }
+                catch { }
             };
-            Controls.Add(b);
-        }
-        y += P(38) + P(20);
+            Controls.Add(desk);
+            y += P(42) + P(18);
 
-        // ---- telecommande
-        y = Section(L.T("PHONE REMOTE", "TÉLÉCOMMANDE TÉLÉPHONE"), y, pad);
-        int phones = st.RemoteDevices.Count;
-        var remote = new DarkButton
-        {
-            S = S, Text = L.T("Phone remote…", "Télécommande téléphone…"), Glyph = "",
-            SubText = st.RemoteEnabled
-                ? L.T($"On · {phones} phone(s) allowed", $"Activée · {phones} téléphone(s) autorisé(s)")
-                : L.T("Off · control LazyScreen from your phone", "Désactivée · pilotez LazyScreen depuis votre téléphone"),
-            Location = new Point(pad, y), Size = new Size(inner, P(54)),
-        };
-        remote.Click += (_, _) => app.ShowRemoteForm();
-        Controls.Add(remote);
-        y += P(54) + gap;
-        y = Check(L.T("Ask \"Keep these settings?\" on the phone too", "Demander aussi « Garder cette configuration ? » sur le téléphone"),
-                  L.T("After turning a screen off or applying a profile from the phone, it shows Keep / Go back with the same countdown.",
-                      "Après avoir coupé un écran ou appliqué un profil depuis le téléphone, il affiche Garder / Annuler avec le même délai."),
-                  st.RemoteConfirm, v => { st.RemoteConfirm = v; st.Save(); }, pad, y, inner);
-        y = Check(L.T("Lock, sleep, restart or shut down the PC from the phone", "Verrouiller, mettre en veille, redémarrer ou éteindre le PC depuis le téléphone"),
-                  L.T($"Adds a \"PC\" section on the phone. Each action needs a second tap, then waits {PcPower.Delay} s with a Cancel button on the PC and on the phone.",
-                      $"Ajoute une section « PC » sur le téléphone. Chaque action demande un second appui, puis attend {PcPower.Delay} s avec un bouton Annuler sur le PC et sur le téléphone."),
-                  st.RemotePcPower, v => { st.RemotePcPower = v; st.Save(); }, pad, y, inner);
-        y += P(10);
-
-        // ---- soutien et infos
-        y = Section(L.T("SUPPORT AND INFO", "SOUTIEN ET INFOS"), y, pad);
-        if (!st.IsSupporter) // appli debloquee : plus rien sur le don
-        {
-            var sup = new DarkButton
+                    break;
+                }
+                case "sections":
+                {
+                    int shownCount = Settings.AllSections.Count(k => !st.HiddenSections.Contains(k));
+                    if (Header("sections", L.T("SECTIONS (SHOWN AND ORDER)", "SECTIONS (AFFICHAGE ET ORDRE)"),
+                               L.F("{0} of {1} shown", "{0} affichée(s) sur {1}", shownCount, Settings.AllSections.Length), ref y, pad, inner)) break;
+            var names = new Dictionary<string, string>
             {
-                S = S, Text = L.T("Remove the donation banner…", "Retirer le bandeau de don…"), Glyph = "", GlyphColor = Color.FromArgb(255, 110, 140),
-                SubText = L.T("I donated and received a code", "J'ai fait un don et reçu un code"),
-                Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(inner, P(52)),
+                ["profiles"] = L.T("Profiles", "Profils"), ["screens"] = L.T("Screens", "Écrans"), ["sound"] = L.T("Sound", "Son"),
+                ["power"] = L.T("Power", "Énergie"), ["windows"] = L.T("Windows", "Fenêtres"),
             };
-            sup.Click += (_, _) => { Close(); app.ShowSupporterDialogPublic(); };
-            Controls.Add(sup);
+            var order = st.OrderedSections();
+            int arrowW = P(40), rowH = P(36), labelW = inner - 2 * (arrowW + gap);
+            for (int i = 0; i < order.Count; i++)
+            {
+                var key = order[i];
+                bool shown = !st.HiddenSections.Contains(key);
+                var b = new DarkButton
+                {
+                    S = S, Text = names[key], Selected = shown, TextSize = 12.5f,
+                    Glyph = shown ? Theme.GCheck : "", GlyphSize = 12,
+                    Location = new Point(pad, y), Size = new Size(labelW, rowH),
+                };
+                b.Click += (_, _) =>
+                {
+                    if (shown) st.HiddenSections.Add(key); else st.HiddenSections.Remove(key);
+                    st.Save();
+                    app.RefreshPopup();
+                    Rebuild();
+                };
+                Controls.Add(b);
+
+                void Arrow(string glyph, string how, bool enabled, int x, string tip)
+                {
+                    var a = new DarkButton
+                    {
+                        S = S, Glyph = glyph, GlyphSize = 12, Kind = ButtonKind.Ghost, Enabled = enabled,
+                        Location = new Point(x, y), Size = new Size(arrowW, rowH),
+                    };
+                    a.Click += (_, _) =>
+                    {
+                        if (!st.MoveSection(key, how)) return;
+                        st.Save();
+                        app.RefreshPopup();
+                        Rebuild();
+                    };
+                    Controls.Add(a);
+                }
+                Arrow("", "up", i > 0, pad + labelW + gap, L.T("Move up", "Monter"));
+                Arrow("", "down", i < order.Count - 1, pad + labelW + gap + arrowW + gap, L.T("Move down", "Descendre"));
+                y += rowH + P(4);
+            }
+            y += P(4);
+            string tip = L.T("Click a section to show or hide it, the arrows to move it (window and phone). Tip: click any section title to collapse it, right-click it to move it, here too.",
+                         "Cliquez sur une section pour l'afficher ou la masquer, sur les flèches pour la déplacer (fenêtre et téléphone). Astuce : clic sur un titre pour le replier, clic droit pour le déplacer, ici aussi.");
+            using (var tf = Theme.UiFont(12 * S))
+            {
+                int tipH = TextRenderer.MeasureText(tip, tf, new Size(inner - P(8), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height + P(4);
+                AddLabel(tip, Theme.UiFont(12 * S), Theme.TextDim, pad + P(4), y, inner, tipH);
+                y += tipH + P(18);
+            }
+
+                    break;
+                }
+                case "safety":
+                {
+                    if (Header("safety", L.T("SAFETY", "SÉCURITÉ"),
+                               st.ConfirmSeconds > 0 ? L.F("on · {0} s", "activée · {0} s", st.ConfirmDelay) : L.T("off", "désactivée"), ref y, pad, inner)) break;
+            y = Check(L.T("Ask \"Keep these settings?\" after risky changes", "Demander « Garder cette configuration ? » après un changement risqué"),
+                      L.T("Turning a screen off, applying a profile or changing the resolution. Without an answer, the previous setup comes back.",
+                          "Couper un écran, appliquer un profil, changer la définition. Sans réponse, l'ancienne configuration revient."),
+                      st.ConfirmSeconds > 0, v =>
+                      {
+                          if (v) st.ConfirmSeconds = st.LastConfirmSeconds > 0 ? st.LastConfirmSeconds : 15;
+                          else { if (st.ConfirmSeconds > 0) st.LastConfirmSeconds = st.ConfirmSeconds; st.ConfirmSeconds = 0; }
+                          st.Save();
+                          Rebuild();
+                      }, pad, y, inner);
+
+            AddLabel(L.T("Go back after", "Retour après"), Theme.UiFont(13.5f * S), Theme.TextDim, pad + P(4), y + P(10));
+            var delays = new[] { 5, 10, 15, 20, 30, 60 };
+            int dx = pad + P(130), dw = (inner - P(130) - gap * (delays.Length - 1)) / delays.Length;
+            for (int i = 0; i < delays.Length; i++)
+            {
+                int sec = delays[i];
+                bool on = st.ConfirmDelay == sec;
+                var b = new DarkButton
+                {
+                    S = S, Text = $"{sec} s", Selected = on, Centered = true, TextSize = 12.5f,
+                    Location = new Point(dx + i * (dw + gap), y), Size = new Size(dw, P(38)),
+                };
+                b.Click += (_, _) =>
+                {
+                    st.LastConfirmSeconds = sec;
+                    if (st.ConfirmSeconds > 0) st.ConfirmSeconds = sec;
+                    st.Save();
+                    Rebuild();
+                };
+                Controls.Add(b);
+            }
+            y += P(38) + P(20);
+
+                    break;
+                }
+                case "remote":
+                {
+                    if (Header("remote", L.T("PHONE REMOTE", "TÉLÉCOMMANDE TÉLÉPHONE"),
+                               st.RemoteEnabled ? L.T("on", "activée") : L.T("off", "désactivée"), ref y, pad, inner)) break;
+            int phones = st.RemoteDevices.Count;
+            var remote = new DarkButton
+            {
+                S = S, Text = L.T("Phone remote…", "Télécommande téléphone…"), Glyph = "",
+                SubText = st.RemoteEnabled
+                    ? L.F("On · {0} phone(s) allowed", "Activée · {0} téléphone(s) autorisé(s)", phones)
+                    : L.T("Off · control LazyScreen from your phone", "Désactivée · pilotez LazyScreen depuis votre téléphone"),
+                Location = new Point(pad, y), Size = new Size(inner, P(54)),
+            };
+            remote.Click += (_, _) => app.ShowRemoteForm();
+            Controls.Add(remote);
+            y += P(54) + gap;
+            y = Check(L.T("Ask \"Keep these settings?\" on the phone too", "Demander aussi « Garder cette configuration ? » sur le téléphone"),
+                      L.T("After turning a screen off or applying a profile from the phone, it shows Keep / Go back with the same countdown.",
+                          "Après avoir coupé un écran ou appliqué un profil depuis le téléphone, il affiche Garder / Annuler avec le même délai."),
+                      st.RemoteConfirm, v => { st.RemoteConfirm = v; st.Save(); }, pad, y, inner);
+            y = Check(L.T("Lock, sleep, restart or shut down the PC from the phone", "Verrouiller, mettre en veille ou éteindre le PC à distance"),
+                      L.F("Adds a \"PC\" section on the phone. Each action needs a second tap, then waits {0} s with a Cancel button on the PC and on the phone.", "Ajoute une section « PC » sur le téléphone. Chaque action demande un second appui, puis attend {0} s avec un bouton Annuler sur le PC et sur le téléphone.", PcPower.Delay),
+                      st.RemotePcPower, v => { st.RemotePcPower = v; st.Save(); }, pad, y, inner);
+            y += P(10);
+
+                    break;
+                }
+                case "support":
+                {
+                    if (Header("support", L.T("SUPPORT AND INFO", "SOUTIEN ET INFOS"),
+                               "v" + (typeof(App).Assembly.GetName().Version?.ToString(3) ?? ""), ref y, pad, inner)) break;
+            if (!st.IsSupporter) // appli debloquee : plus rien sur le don
+            {
+                var sup = new DarkButton
+                {
+                    S = S, Text = L.T("Remove the donation banner…", "Retirer le bandeau de don…"), Glyph = "", GlyphColor = Color.FromArgb(255, 110, 140),
+                    SubText = L.T("I donated and received a code", "J'ai fait un don et reçu un code"),
+                    Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(inner, P(52)),
+                };
+                sup.Click += (_, _) => { Close(); app.ShowSupporterDialogPublic(); };
+                Controls.Add(sup);
+                y += P(52) + gap;
+            }
+            // mises a jour
+            var upd = app.AvailableUpdate;
+            var updBtn = new DarkButton
+            {
+                S = S, Glyph = "", Location = new Point(pad, y), Size = new Size(inner, P(52)),
+                Kind = upd != null ? ButtonKind.Accent : ButtonKind.Ghost,
+                Text = upd != null ? L.F("Update to version {0}", "Mettre à jour en version {0}", upd.Version.ToString(3)) : L.T("Check for updates", "Rechercher une mise à jour"),
+                SubText = app.Updating ? L.T("Downloading…", "Téléchargement…")
+                        : app.UpdateStatus ?? L.F("Version {0}", "Version {0}", Updater.Current.ToString(3)),
+                Enabled = !app.Updating,
+            };
+            updBtn.Click += async (_, _) =>
+            {
+                if (app.AvailableUpdate != null) { app.StartUpdate(new Point(Left + Width / 2, Top + Height / 3)); return; }
+                updBtn.SubText = L.T("Checking…", "Vérification…"); updBtn.Enabled = false; updBtn.Invalidate();
+                try { await app.CheckForUpdatesAsync(manual: true); }
+                catch (Exception ex) { if (!IsDisposed) DarkDialog.Error(Native.CursorPos(), ex, L.T("Could not reach GitHub. ", "GitHub est injoignable. ")); }
+                if (!IsDisposed) Rebuild();
+            };
+            Controls.Add(updBtn);
             y += P(52) + gap;
-        }
-        int half = (inner - gap) / 2;
-        var fb = new DarkButton
-        {
-            S = S, Text = L.T("Send feedback", "Donner mon avis"), SubText = L.T("report a bug, suggest an idea", "bug, idée"), Glyph = "",
-            Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(half, P(52)),
-        };
-        fb.Click += (_, _) => App.OpenUrl(App.FeedbackUrl);
-        Controls.Add(fb);
-        var about = new DarkButton
-        {
-            S = S, Text = L.T("About LazyScreen", "À propos"), SubText = "v" + (typeof(App).Assembly.GetName().Version?.ToString(3) ?? ""), Glyph = "",
-            Kind = ButtonKind.Ghost, Location = new Point(pad + half + gap, y), Size = new Size(half, P(52)),
-        };
-        about.Click += (_, _) => app.ShowAboutPublic();
-        Controls.Add(about);
-        y += P(52) + gap;
-        var diag = new DarkButton
-        {
-            S = S, Text = L.T("Copy diagnostic info", "Copier les infos de diagnostic"),
-            SubText = L.T("for a bug report", "pour un rapport de bug"), Glyph = "\uE8C8",
-            Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(half, P(52)),
-        };
-        diag.Click += (_, _) => DarkDialog.CopyDiagnostic(Native.CursorPos());
-        Controls.Add(diag);
-        var log = new DarkButton
-        {
-            S = S, Text = L.T("Show log", "Voir le journal"), SubText = "log.txt", Glyph = "",
-            Kind = ButtonKind.Ghost, Location = new Point(pad + half + gap, y), Size = new Size(half, P(52)),
-        };
-        log.Click += (_, _) =>
-        {
-            try
+            y = Check(L.T("Check for updates automatically", "Rechercher les mises à jour automatiquement"),
+                      L.T("Once a day, LazyScreen asks GitHub for the latest version and tells you when there is a new one. Nothing personal is sent.",
+                          "Une fois par jour, LazyScreen demande à GitHub la dernière version et vous prévient s'il y en a une nouvelle. Rien de personnel n'est envoyé."),
+                      st.CheckUpdates, v => { st.CheckUpdates = v; st.Save(); }, pad, y, inner);
+            y += P(4);
+            int half = (inner - gap) / 2;
+            var fb = new DarkButton
             {
-                string f = Path.Combine(Settings.DataFolder, "log.txt");
-                if (!File.Exists(f)) Settings.LogLine("Journal ouvert depuis les reglages.");
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true });
+                S = S, Text = L.T("Send feedback", "Donner mon avis"), SubText = L.T("report a bug, suggest an idea", "bug, idée"), Glyph = "",
+                Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(half, P(52)),
+            };
+            fb.Click += (_, _) => App.OpenUrl(App.FeedbackUrl);
+            Controls.Add(fb);
+            var about = new DarkButton
+            {
+                S = S, Text = L.T("About LazyScreen", "À propos"), SubText = "v" + (typeof(App).Assembly.GetName().Version?.ToString(3) ?? ""), Glyph = "",
+                Kind = ButtonKind.Ghost, Location = new Point(pad + half + gap, y), Size = new Size(half, P(52)),
+            };
+            about.Click += (_, _) => app.ShowAboutPublic();
+            Controls.Add(about);
+            y += P(52) + gap;
+            var diag = new DarkButton
+            {
+                S = S, Text = L.T("Copy diagnostic info", "Copier les infos de diagnostic"),
+                SubText = L.T("for a bug report", "pour un rapport de bug"), Glyph = "\uE8C8",
+                Kind = ButtonKind.Ghost, Location = new Point(pad, y), Size = new Size(half, P(52)),
+            };
+            diag.Click += (_, _) => DarkDialog.CopyDiagnostic(Native.CursorPos());
+            Controls.Add(diag);
+            var log = new DarkButton
+            {
+                S = S, Text = L.T("Show log", "Voir le journal"), SubText = "log.txt", Glyph = "",
+                Kind = ButtonKind.Ghost, Location = new Point(pad + half + gap, y), Size = new Size(half, P(52)),
+            };
+            log.Click += (_, _) =>
+            {
+                try
+                {
+                    string f = Path.Combine(Settings.DataFolder, "log.txt");
+                    if (!File.Exists(f)) Settings.LogLine("Journal ouvert depuis les reglages.");
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f) { UseShellExecute = true });
+                }
+                catch (Exception ex) { DarkDialog.Error(Native.CursorPos(), ex); }
+            };
+            Controls.Add(log);
+            y += P(52) + P(18);
+
+                    break;
+                }
             }
-            catch (Exception ex) { DarkDialog.Error(Native.CursorPos(), ex); }
-        };
-        Controls.Add(log);
-        y += P(52) + P(18);
+        }
 
         var quit = new DarkButton
         {
@@ -251,12 +346,12 @@ public class SettingsForm : DarkForm
 
         ClientSize = new Size(W, y);
         // ecran tres zoome : on reduit si la fenetre ne tient pas en hauteur
-        int maxH = (int)(Native.MonitorInfoAt(near).rcWork.Height * 0.94);
+        int maxH = (int)(Native.MonitorInfoAt(at).rcWork.Height * 0.94);
         ResumeLayout();
         if (maxH >= 300 && ClientSize.Height > maxH && S > 0.7f)
         {
             float target = Math.Max(0.6f, S * maxH / ClientSize.Height);
-            if (target < S - 0.01f) { scaleOverride = target; Rebuild(); return; }
+            if (target < S - 0.01f) { scaleOverride = target; BuildContent(); return; }
         }
         if (!placed) { PlaceNear(near, center: true); placed = true; }
         Invalidate(true);
@@ -270,7 +365,7 @@ public class SettingsForm : DarkForm
         Native.ForceForeground(Handle);
     }
 
-    static string Secs(int ms) => (ms / 1000.0).ToString("0.#", L.Fr ? new System.Globalization.CultureInfo("fr-FR") : System.Globalization.CultureInfo.InvariantCulture);
+    static string Secs(int ms) => (ms / 1000.0).ToString("0.#", L.Culture);
 
     /// <summary>Rangee de choix de delai (boutons), sous une case a cocher.</summary>
     int DelayRow(string label, int[] values, int current, Action<int> pick, int x, int y, int w, bool enabled)
@@ -293,10 +388,71 @@ public class SettingsForm : DarkForm
         return y + P(34) + P(10);
     }
 
-    int Section(string title, int y, int pad)
+    /// <summary>Titre de rubrique : clic = replier / deplier, clic droit = deplacer. Renvoie true si la rubrique est repliee.</summary>
+    bool Header(string key, string title, string summary, ref int y, int pad, int width)
     {
-        AddLabel(title, Theme.SemiBold(11.5f * S), Theme.TextDim, pad + P(2), y);
-        return y + P(26);
+        bool collapsed = app.Settings.SettingsCollapsed.Contains(key);
+        var h = new SectionHeader(title, summary, collapsed, S)
+        {
+            Location = new Point(pad - P(2), y - P(2)), Size = new Size(width, P(24)),
+        };
+        h.MouseUp += (_, e) =>
+        {
+            if (e.Button == MouseButtons.Left && h.ClientRectangle.Contains(e.Location)) BeginInvoke(() => ToggleCollapsed(key));
+            else if (e.Button == MouseButtons.Right) ShowMoveMenu(key, h, e.Location);
+        };
+        Controls.Add(h);
+        y += collapsed ? P(32) : P(28);
+        return collapsed;
+    }
+
+    void ToggleCollapsed(string key)
+    {
+        var list = app.Settings.SettingsCollapsed;
+        if (!list.Remove(key)) list.Add(key);
+        app.Settings.Save();
+        Rebuild();
+        KeepOnScreen();
+    }
+
+    void ShowMoveMenu(string key, Control owner, Point at)
+    {
+        var st = app.Settings;
+        var order = st.OrderedSettingsSections();
+        int i = order.IndexOf(key), last = order.Count - 1;
+        bool collapsed = st.SettingsCollapsed.Contains(key);
+        var menu = DarkMenuRenderer.CreateMenu(S);
+        void Move(string how) { if (st.MoveSettingsSection(key, how)) { st.Save(); Rebuild(); KeepOnScreen(); } }
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move up", "Monter"), null, (_, _) => Move("up")) { Enabled = i > 0 });
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move down", "Descendre"), null, (_, _) => Move("down")) { Enabled = i < last });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move to the top", "Tout en haut"), null, (_, _) => Move("top")) { Enabled = i > 0 });
+        menu.Items.Add(new ToolStripMenuItem(L.T("Move to the bottom", "Tout en bas"), null, (_, _) => Move("bottom")) { Enabled = i < last });
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(collapsed ? L.T("Expand", "Déplier") : L.T("Collapse", "Replier"), null, (_, _) => ToggleCollapsed(key));
+        menu.Items.Add(L.T("Collapse all the others", "Replier toutes les autres"), null, (_, _) =>
+        {
+            st.SettingsCollapsed = Settings.AllSettingsSections.Where(k => k != key).ToList();
+            st.Save();
+            Rebuild();
+            KeepOnScreen();
+        });
+        menu.Items.Add(L.T("Expand all", "Tout déplier"), null, (_, _) =>
+        {
+            st.SettingsCollapsed = new();
+            st.Save();
+            Rebuild();
+            KeepOnScreen();
+        });
+        menu.Closed += (_, _) => BeginInvoke(() => menu.Dispose());
+        menu.Show(owner, at);
+    }
+
+    /// <summary>Apres avoir replie / deplie : le haut de la fenetre ne bouge pas, mais elle reste dans l'ecran.</summary>
+    void KeepOnScreen()
+    {
+        var wa = Native.MonitorInfoAt(new Point(Left + Width / 2, Top + Height / 2)).rcWork.ToRectangle();
+        Location = new Point(Math.Max(wa.Left, Math.Min(Left, wa.Right - Width)), Math.Max(wa.Top, Math.Min(Top, wa.Bottom - Height)));
     }
 
     /// <summary>Case a cocher : titre, explication, case a gauche.</summary>

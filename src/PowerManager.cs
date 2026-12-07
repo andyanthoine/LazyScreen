@@ -124,7 +124,7 @@ public static class PowerManager
     public static void SetActivePlan(Guid id)
     {
         uint r = PowerSetActiveScheme(IntPtr.Zero, ref id);
-        if (r != 0) throw new InvalidOperationException(L.T($"Windows refused to change the power plan (error {r}).", $"Windows a refusé de changer le mode de gestion de l'alimentation (erreur {r})."));
+        if (r != 0) throw new InvalidOperationException(L.F("Windows refused to change the power plan (error {0}).", "Windows a refusé de changer le mode de gestion de l'alimentation (erreur {0}).", r));
     }
 
     // ------------------------------------------------------------------ mode d'alimentation (Windows 10 / 11)
@@ -143,7 +143,7 @@ public static class PowerManager
         uint r;
         try { r = PowerSetActiveOverlayScheme(mode); }
         catch (EntryPointNotFoundException) { return; }
-        if (r != 0) throw new InvalidOperationException(L.T($"Windows refused to change the power mode (error {r}).", $"Windows a refusé de changer le mode d'alimentation (erreur {r})."));
+        if (r != 0) throw new InvalidOperationException(L.F("Windows refused to change the power mode (error {0}).", "Windows a refusé de changer le mode d'alimentation (erreur {0}).", r));
     }
 
     // ------------------------------------------------------------------ delais (ecran, veille)
@@ -167,7 +167,7 @@ public static class PowerManager
         var scheme = GetActivePlan();
         uint r = OnBattery ? PowerWriteDCValueIndex(IntPtr.Zero, ref scheme, ref sub, ref setting, (uint)seconds)
                            : PowerWriteACValueIndex(IntPtr.Zero, ref scheme, ref sub, ref setting, (uint)seconds);
-        if (r != 0) throw new InvalidOperationException(L.T($"Windows refused to change this setting (error {r}).", $"Windows a refusé de changer ce réglage (erreur {r})."));
+        if (r != 0) throw new InvalidOperationException(L.F("Windows refused to change this setting (error {0}).", "Windows a refusé de changer ce réglage (erreur {0}).", r));
         PowerSetActiveScheme(IntPtr.Zero, ref scheme); // applique tout de suite
     }
 

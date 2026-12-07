@@ -44,7 +44,7 @@ public class RemoteForm : DarkForm
         if (pairingUrl == null) { timer.Stop(); return; }
         var left = pairingExpires - DateTime.Now;
         if (left <= TimeSpan.Zero) { pairingUrl = null; app.Remote?.CancelPairing(); timer.Stop(); Rebuild(); return; }
-        if (countdown != null) countdown.Text = L.T($"Valid for {left:m\\:ss}", $"Valable encore {left:m\\:ss}");
+        if (countdown != null) countdown.Text = L.F("Valid for {0:m\\:ss}", "Valable encore {0:m\\:ss}", left);
     }
 
     void Rebuild()
@@ -163,7 +163,7 @@ public class RemoteForm : DarkForm
             foreach (var d in app.Settings.RemoteDevices.ToList())
             {
                 var card = new CardPanel { S = S, Location = new Point(pad, y), Size = new Size(inner, P(56)), Fill = Theme.Surface };
-                string seen = d.LastSeen is DateTime ls ? L.T($"last used {ls:g}", $"utilisé le {ls:g}") : "";
+                string seen = d.LastSeen is DateTime ls ? L.F("last used {0:g}", "utilisé le {0:g}", ls) : "";
                 var dev = d;
                 card.PaintContent = g =>
                 {
@@ -172,7 +172,7 @@ public class RemoteForm : DarkForm
                     using var nf = Theme.UiFont(14 * S, FontStyle.Bold);
                     using var sf = Theme.UiFont(12 * S);
                     TextRenderer.DrawText(g, dev.Name, nf, new Rectangle(P(46), P(9), inner - P(170), P(20)), Theme.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-                    TextRenderer.DrawText(g, L.T($"added {dev.Added:d}", $"ajouté le {dev.Added:d}") + (seen != "" ? " · " + seen : ""), sf,
+                    TextRenderer.DrawText(g, L.F("added {0:d}", "ajouté le {0:d}", dev.Added) + (seen != "" ? " · " + seen : ""), sf,
                         new Rectangle(P(46), P(31), inner - P(170), P(18)), Theme.TextDim, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
                 };
                 var remove = new DarkButton
@@ -191,8 +191,7 @@ public class RemoteForm : DarkForm
                 y += P(56) + P(8);
             }
             y += P(6);
-            y = AddText(L.T($"Phone and PC must be on the same Wi-Fi. Address: {app.Remote.BaseUrl()}",
-                         $"Le téléphone et le PC doivent être sur le même Wi-Fi. Adresse : {app.Remote.BaseUrl()}"),
+            y = AddText(L.F("Phone and PC must be on the same Wi-Fi. Address: {0}", "Le téléphone et le PC doivent être sur le même Wi-Fi. Adresse : {0}", app.Remote.BaseUrl()),
                      pad, y, inner, Theme.TextDisabled, 12.5f);
         }
 
