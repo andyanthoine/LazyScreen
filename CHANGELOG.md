@@ -2,6 +2,12 @@
 
 Every LazyScreen update, newest first. Download the latest version from the [releases page](../../releases/latest).
 
+## 1.4.1 — December 2026
+
+### Fixed
+- 🛟 **No more "Could not turn the screen on (error 5)" when you come back to your PC.** While the PC was locked or waking up from sleep, LazyScreen could believe the mouse was resting in the top-left corner and start the rescue gesture by itself. The hot corner and the rescue gesture now wait until you are back on your desktop.
+- 🔌 **Shut down and Restart from the phone now work when the PC is locked.** Windows refuses a normal shutdown on a locked PC, and LazyScreen said nothing. The phone now warns you that unsaved work will be lost, and shuts down only if you tap again. If Windows refuses for another reason, the phone shows it.
+
 ## 1.4.0 — December 2026
 
 ### New

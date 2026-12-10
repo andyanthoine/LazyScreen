@@ -57,6 +57,7 @@
  "Turn this screen on first.": "Сначала включите этот экран.",
  "Profile not found.": "Профиль не найден.",
  "Turn this on first in LazyScreen ⚙ Settings on the PC.": "Сначала включите это в LazyScreen ⚙ Настройки на ПК.",
+ "The PC is locked: unsaved work will be lost.": "ПК заблокирован: несохранённая работа будет потеряна.",
  "Requested from the phone.": "Запрошено с телефона.",
  "Keep these display settings?": "Сохранить эти параметры экрана?",
  "If you do nothing, the previous settings come back in {0} s.": "Если ничего не делать, прежние параметры вернутся через {0} с.",

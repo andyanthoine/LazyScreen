@@ -55,9 +55,16 @@ static class PcPower
         _ => k,
     };
 
-    public static void Run(string k)
+    /// <summary>PC verrouille : Windows refuse un arret ou un redemarrage non force (erreur 1271).</summary>
+    public static bool NeedsForce(string k) => k is "restart" or "shutdown" && Native.SessionLocked();
+
+    public static string LockedWarning => L.T("The PC is locked: unsaved work will be lost.", "Le PC est verrouillé : le travail non enregistré sera perdu.");
+
+    /// <summary>force : l'utilisateur a accepte l'avertissement (utilise seulement si le PC est verrouille). failed : refus de Windows.</summary>
+    public static void Run(string k, bool force = false, Action<string> failed = null)
     {
-        Settings.LogLine($"PC power from the phone: {k}");
+        force = force && NeedsForce(k);
+        Settings.LogLine($"PC power from the phone: {k}{(force ? " (locked, forced)" : "")}");
         switch (k)
         {
             case "lock":
@@ -70,18 +77,30 @@ static class PcPower
                 if (!Application.SetSuspendState(PowerState.Hibernate, false, false)) throw new Win32Exception();
                 break;
             // arret normal (pas force) : un programme avec du travail non enregistre peut encore demander
-            case "restart": Shutdown("/r /t 0"); break;
-            case "shutdown": Shutdown("/s /t 0"); break;
-            case "logoff": Shutdown("/l"); break;
+            case "restart": Shutdown("/r /t 0" + (force ? " /f" : ""), failed); break;
+            case "shutdown": Shutdown("/s /t 0" + (force ? " /f" : ""), failed); break;
+            case "logoff": Shutdown("/l", failed); break;
             default: throw new ArgumentException(k);
         }
     }
 
-    static void Shutdown(string args)
+    static void Shutdown(string args, Action<string> failed)
     {
-        using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), args)
+        var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), args)
         {
             UseShellExecute = false, CreateNoWindow = true,
+        });
+        // shutdown.exe rend la main tout de suite : un code different de 0 est un refus de Windows
+        Task.Run(() =>
+        {
+            using (p)
+            {
+                p.WaitForExit();
+                if (p.ExitCode == 0) return;
+                string msg = new Win32Exception(p.ExitCode).Message;
+                Settings.LogLine($"PC power refused by Windows (shutdown {args}, error {p.ExitCode}): {msg}");
+                failed?.Invoke(msg);
+            }
         });
     }
 }

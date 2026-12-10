@@ -57,6 +57,7 @@
  "Turn this screen on first.": "请先开启此屏幕。",
  "Profile not found.": "未找到配置。",
  "Turn this on first in LazyScreen ⚙ Settings on the PC.": "请先在电脑上的 LazyScreen ⚙ 设置中开启此功能。",
+ "The PC is locked: unsaved work will be lost.": "电脑已锁定：未保存的工作将会丢失。",
  "Requested from the phone.": "来自手机的请求。",
  "Keep these display settings?": "保留这些显示设置？",
  "If you do nothing, the previous settings come back in {0} s.": "如果不操作，之前的设置将在 {0} 秒后恢复。",

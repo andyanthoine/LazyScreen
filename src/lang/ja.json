@@ -57,6 +57,7 @@
  "Turn this screen on first.": "先にこの画面をオンにしてください。",
  "Profile not found.": "プロファイルが見つかりません。",
  "Turn this on first in LazyScreen ⚙ Settings on the PC.": "先に PC の LazyScreen ⚙ 設定でオンにしてください。",
+ "The PC is locked: unsaved work will be lost.": "PC はロックされています。保存していない作業は失われます。",
  "Requested from the phone.": "スマホからの要求です。",
  "Keep these display settings?": "この表示設定を保持しますか？",
  "If you do nothing, the previous settings come back in {0} s.": "何もしなければ、{0} 秒後に元の設定に戻ります。",

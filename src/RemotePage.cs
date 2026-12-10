@@ -251,7 +251,7 @@ async function refresh(){
  if(!dev||!key){message(t("pairTitle"),t("pairText"));return}
  try{const r=await api("/api/state");
   if(r.status===401){forget(false);message(t("pairTitle"),t("pairText"));return}
-  if(r.status===200&&r.data){show(r.data);return}
+  if(r.status===200&&r.data){show(r.data);if(r.data.error)toast(r.data.error);return}
  }catch(e){}
  if(!state)message(t("lostTitle"),t("lostText"),false,`<button class="accent mt" onclick="refresh()">${esc(t("retry"))}</button>`);
  else document.getElementById("dot").className="dot"}
@@ -269,6 +269,8 @@ function toast(s){const e=document.getElementById("toast");e.textContent=s;e.sty
 // ---------------------------------------------------------------- affichage
 const openSecs=JSON.parse(localStorage.getItem("sp_closed")||"[]");
 function sec(id,title,html){return `<details data-s="${id}" ${openSecs.includes(id)?"":"open"}><summary>${esc(title)}</summary>${html}</details>`}
+
+function pcWarn(id){const x=state&&state.pcPower&&state.pcPower.actions.find(x=>x.id===id);return !!(x&&x.warn)}
 
 function show(s){
  state=s;
@@ -309,7 +311,7 @@ function show(s){
   S.power=sec("power",t("power"),ph)}
  (s.order||["profiles","screens","sound","power"]).forEach(k=>{if(S[k])h+=S[k]});
  if(s.pcPower){const ar=armed&&Date.now()<armed.until?armed.id:null;
-  h+=sec("pc",t("pc"),`<div class="grid">${s.pcPower.actions.map(x=>`<button class="${ar===x.id?"armed":""}" data-a="pc" data-id="${esc(x.id)}">${ar===x.id?`${esc(x.name)} ?<span class="hint">${esc(t("again"))}</span>`:esc(x.name)}</button>`).join("")}</div>`)}
+  h+=sec("pc",t("pc"),`<div class="grid">${s.pcPower.actions.map(x=>`<button class="${ar===x.id?"armed":""}" data-a="pc" data-id="${esc(x.id)}">${ar===x.id?`${esc(x.name)} ?<span class="hint">${esc((x.warn?x.warn+" ":"")+t("again"))}</span>`:esc(x.name)}</button>`).join("")}</div>`)}
  h+=`<div class="foot"><button class="link" id="forget">${esc(t("forget"))}</button></div>`;
  const v=document.getElementById("view");v.innerHTML=h;
  document.getElementById("forget").onclick=()=>forget(true);
@@ -318,8 +320,8 @@ function show(s){
  v.querySelectorAll("button[data-a]").forEach(b=>b.onclick=()=>{const o={a:b.dataset.a};
   if(b.dataset.key)o.key=b.dataset.key;if(b.dataset.id)o.id=b.dataset.id;if(b.dataset.i)o.i=+b.dataset.i;
   if(o.a==="pc"&&o.id!=="lock"&&!(armed&&armed.id===o.id&&Date.now()<armed.until)){ // second appui obligatoire
-   armed={id:o.id,until:Date.now()+3000};show(state);clearTimeout(show.arm);show.arm=setTimeout(()=>{armed=null;if(state)show(state)},3000);return}
-  if(o.a==="pc"){armed=null;clearTimeout(show.arm)}
+   const w=pcWarn(o.id),ms=w?8000:3000;armed={id:o.id,warned:w,until:Date.now()+ms};show(state);clearTimeout(show.arm);show.arm=setTimeout(()=>{armed=null;if(state)show(state)},ms);return}
+  if(o.a==="pc"){if(armed&&armed.warned)o.force=true;armed=null;clearTimeout(show.arm)}
   act(o)});
  v.querySelectorAll("select[data-a]").forEach(s=>s.onchange=()=>act({a:s.dataset.a,s:+s.value}))}
 

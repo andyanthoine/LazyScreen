@@ -190,6 +190,7 @@ public class App : ApplicationContext
     static extern short GetAsyncKeyState(int vKey);
 
     bool emergencyDone;
+    DateTime lastCornerTick = DateTime.MinValue;
 
     /// <summary>
     /// Coin haut-gauche : 0,45 s = ouvre la fenetre ; 3 s = geste de secours (rallume tous les ecrans).
@@ -215,8 +216,13 @@ public class App : ApplicationContext
 
         if (!inCorner) { cornerArmed = true; emergencyDone = false; cornerSince = DateTime.MaxValue; return; }
         if (buttonDown) return;
-        if (cornerSince == DateTime.MaxValue) cornerSince = DateTime.Now;
-        double ms = (DateTime.Now - cornerSince).TotalMilliseconds;
+        // session verrouillee ou ecran protege : la souris semble etre en 0,0 alors que personne n'a fait le geste
+        if (!Native.DesktopAvailable()) { cornerSince = DateTime.MaxValue; return; }
+        // trou dans le temps (PC en veille, appli bloquee) : ce temps ne compte pas comme du temps passe dans le coin
+        var now = DateTime.Now;
+        if (cornerSince == DateTime.MaxValue || now < lastCornerTick || (now - lastCornerTick).TotalSeconds > 2) cornerSince = now;
+        lastCornerTick = now;
+        double ms = (now - cornerSince).TotalMilliseconds;
 
         if (Settings.HotCorner && cornerArmed && ms >= Settings.HotCornerDelayMs && (popup == null || !popup.Visible || popup.WindowState == FormWindowState.Minimized))
         {
@@ -1080,6 +1086,7 @@ public class App : ApplicationContext
     /// <summary>Etat envoye au telephone.</summary>
     public object RemoteState(string error = null)
     {
+        if (error == null) { error = pcError; pcError = null; } // echec d'un arret demande plus tot : dit une seule fois
         var mons = DisplayManager.GetMonitors();
         var activeKeys = mons.Where(m => m.Active).Select(m => m.Key).ToHashSet();
         var primary = mons.FirstOrDefault(m => m.Primary)?.Key;
@@ -1125,7 +1132,7 @@ public class App : ApplicationContext
             pending = remoteSnap == null ? null : new { seconds = Math.Max(0, (int)Math.Ceiling((remoteDeadline - DateTime.Now).TotalSeconds)) },
             pcPower = !Settings.RemotePcPower ? null : new
             {
-                actions = PcPower.Available().Select(k => new { id = k, name = PcPower.Name(k) }),
+                actions = PcPower.Available().Select(k => new { id = k, name = PcPower.Name(k), warn = PcPower.NeedsForce(k) ? PcPower.LockedWarning : null }),
                 pending = pcKind == null ? null : new
                 {
                     id = pcKind, text = PcPower.Countdown(pcKind),
@@ -1215,7 +1222,13 @@ public class App : ApplicationContext
                     var k = S("id");
                     if (!PcPower.Available().Contains(k)) return "?";
                     if (k == "lock") PcPower.Run(k); // sans risque : rien n'est perdu
-                    else StartPcPower(k);
+                    else
+                    {
+                        // PC verrouille : Windows n'accepte qu'un arret force. On ne le fait que si le telephone a affiche l'avertissement.
+                        bool accepted = a.TryGetProperty("force", out var f) && f.ValueKind == System.Text.Json.JsonValueKind.True;
+                        if (!accepted && PcPower.NeedsForce(k)) return PcPower.LockedWarning;
+                        StartPcPower(k, accepted);
+                    }
                     break;
                 }
                 case "pcCancel": CancelPcPower(); break;
@@ -1230,11 +1243,13 @@ public class App : ApplicationContext
 
     DarkDialog pcDialog;
     string pcKind;
+    string pcError;
     DateTime pcDeadline;
 
-    void StartPcPower(string kind)
+    void StartPcPower(string kind, bool force)
     {
         CancelPcPower();
+        pcError = null;
         pcKind = kind;
         pcDeadline = DateTime.Now.AddSeconds(PcPower.Delay);
         var d = DarkDialog.PcCountdown(PopupCenterOrCursor(), PcPower.Title(kind),
@@ -1245,7 +1260,7 @@ public class App : ApplicationContext
                 pcKind = null;
                 pcDialog = null;
                 if (result == "cancel" || k == null) return;
-                try { PcPower.Run(k); }
+                try { PcPower.Run(k, force, msg => invoker.BeginInvoke(() => pcError = msg)); }
                 catch (Exception ex) { DarkDialog.Error(PopupCenterOrCursor(), ex, PcPower.Name(k)); }
             });
         pcDialog = d;

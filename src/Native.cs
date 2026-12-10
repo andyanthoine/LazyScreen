@@ -409,6 +409,37 @@ public static class Native
         return new Point(p.X, p.Y);
     }
 
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+    [DllImport("user32.dll")]
+    static extern bool CloseDesktop(IntPtr h);
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW", SetLastError = true)]
+    static extern bool WTSQuerySessionInformation(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytes);
+    [DllImport("wtsapi32.dll")]
+    static extern void WTSFreeMemory(IntPtr p);
+
+    /// <summary>Vrai si la session Windows est verrouillee.</summary>
+    public static bool SessionLocked()
+    {
+        // WTSSessionInfoEx (25) : Level (0), puis SessionId (8), SessionState (12), SessionFlags (16) ; 0 = verrouillee, 1 = deverrouillee
+        if (!WTSQuerySessionInformation(IntPtr.Zero, -1, 25, out var buf, out int bytes)) return false;
+        try { return bytes >= 20 && Marshal.ReadInt32(buf) == 1 && Marshal.ReadInt32(buf, 16) == 0; }
+        finally { WTSFreeMemory(buf); }
+    }
+
+    /// <summary>
+    /// Vrai si l'utilisateur est bien sur son bureau. Faux si la session est verrouillee ou si Windows affiche un ecran
+    /// protege (UAC, Ctrl+Alt+Suppr) : la position de la souris n'y est pas fiable et Windows refuse de changer les ecrans (erreur 5).
+    /// </summary>
+    public static bool DesktopAvailable()
+    {
+        if (SessionLocked()) return false;
+        var h = OpenInputDesktop(0, false, 0x0001); // DESKTOP_READOBJECTS
+        if (h == IntPtr.Zero) return false;
+        CloseDesktop(h);
+        return true;
+    }
+
     public static MONITORINFOEX MonitorInfoAt(Point p)
     {
         var h = MonitorFromPoint(new POINT { X = p.X, Y = p.Y }, MONITOR_DEFAULTTONEAREST);
